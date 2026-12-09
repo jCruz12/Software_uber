@@ -90,15 +90,21 @@ export default function EarningsModal({
     const formattedRange = startIso && endIso
       ? `${formatShortDate(startIso)} - ${formatShortDate(endIso)}`
       : '';
-    const autoKw = startIso ? getIsoWeekLabel(startIso) : newWeek.kw;
+    const autoKw = startIso ? getIsoWeekLabel(startIso) : '';
 
-    setNewWeek((prev: any) => ({
-      ...prev,
-      kw: autoKw,
-      startDate: startIso,
-      endDate: endIso,
-      dateRange: formattedRange
-    }));
+    setNewWeek((prev: any) => {
+      const currentKw = (prev.kw || '').trim();
+      const canAutofillKw = !currentKw || prev.kwAutoFilled === true;
+
+      return {
+        ...prev,
+        kw: canAutofillKw && autoKw ? autoKw : prev.kw,
+        kwAutoFilled: canAutofillKw && Boolean(autoKw),
+        startDate: startIso,
+        endDate: endIso,
+        dateRange: formattedRange
+      };
+    });
   };
 
   const handleEndDateChange = (endIso: string) => {
@@ -370,7 +376,7 @@ export default function EarningsModal({
                     type="text"
                     placeholder="KW 40"
                     value={newWeek.kw}
-                    onChange={(e) => setNewWeek((prev: any) => ({ ...prev, kw: e.target.value }))}
+                    onChange={(e) => setNewWeek((prev: any) => ({ ...prev, kw: e.target.value, kwAutoFilled: false }))}
                     className="w-full p-1 bg-white border border-gray-300 text-xs"
                     required
                   />
