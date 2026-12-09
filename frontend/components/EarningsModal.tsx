@@ -63,6 +63,57 @@ export default function EarningsModal({
   const [extractStatus, setExtractStatus] = useState<string>('');
   const [isExtracting, setIsExtracting] = useState(false);
 
+  const formatShortDate = (isoDate: string) => {
+    if (!isoDate) return '';
+    const [, m, d] = isoDate.split('-');
+    return d && m ? `${d}.${m}` : '';
+  };
+
+  const getIsoWeekLabel = (isoDate: string) => {
+    if (!isoDate) return '';
+    const [y, m, d] = isoDate.split('-').map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+    return `KW ${String(weekNo).padStart(2, '0')}`;
+  };
+
+  const handleStartDateChange = (startIso: string) => {
+    let endIso = newWeek.endDate || '';
+    if (startIso) {
+      const [y, m, d] = startIso.split('-').map(Number);
+      const endObj = new Date(Date.UTC(y, m - 1, d + 6));
+      endIso = endObj.toISOString().substring(0, 10);
+    }
+    const formattedRange = startIso && endIso
+      ? `${formatShortDate(startIso)} - ${formatShortDate(endIso)}`
+      : '';
+    const autoKw = startIso ? getIsoWeekLabel(startIso) : newWeek.kw;
+
+    setNewWeek((prev: any) => ({
+      ...prev,
+      kw: autoKw,
+      startDate: startIso,
+      endDate: endIso,
+      dateRange: formattedRange
+    }));
+  };
+
+  const handleEndDateChange = (endIso: string) => {
+    const startIso = newWeek.startDate || '';
+    const formattedRange = startIso && endIso
+      ? `${formatShortDate(startIso)} - ${formatShortDate(endIso)}`
+      : '';
+
+    setNewWeek((prev: any) => ({
+      ...prev,
+      endDate: endIso,
+      dateRange: formattedRange
+    }));
+  };
+
   const handleExtractPayrollData = async () => {
     if (!payrollExtractText.trim()) return;
     setIsExtracting(true);
@@ -312,55 +363,83 @@ export default function EarningsModal({
 
             <form onSubmit={(e) => handleAddWeek(emp.id, e)} className="mt-3 pt-2 border-t border-gray-200 bg-gray-50 p-2.5 print:hidden">
               <div className="text-[11px] font-bold text-gray-700 uppercase mb-1.5">Agregar Nueva Semana (KW) a la Base de Datos</div>
-              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs font-mono">
-                <input
-                  type="text"
-                  placeholder="KW (ej. KW 39)"
-                  value={newWeek.kw}
-                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, kw: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-xs"
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Fechas (22.09 - 28.09)"
-                  value={newWeek.dateRange}
-                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, dateRange: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-xs"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="Fahrtpreis €"
-                  value={newWeek.fahrtpreis}
-                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, fahrtpreis: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-xs"
-                  required
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="Aktion €"
-                  value={newWeek.aktion}
-                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, aktion: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-xs"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="Servicio €"
-                  value={newWeek.serviceFee}
-                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, serviceFee: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-xs"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="Propina €"
-                  value={newWeek.tip}
-                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, tip: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-xs"
-                />
+              <div className="grid grid-cols-2 sm:grid-cols-7 gap-2 text-xs font-mono">
+                <div>
+                  <label className="block text-[9px] text-gray-500 uppercase mb-0.5">KW</label>
+                  <input
+                    type="text"
+                    placeholder="KW 40"
+                    value={newWeek.kw}
+                    onChange={(e) => setNewWeek((prev: any) => ({ ...prev, kw: e.target.value }))}
+                    className="w-full p-1 bg-white border border-gray-300 text-xs"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] text-gray-500 uppercase mb-0.5">Desde</label>
+                  <input
+                    type="date"
+                    value={newWeek.startDate || ''}
+                    onChange={(e) => handleStartDateChange(e.target.value)}
+                    className="w-full p-1 bg-white border border-gray-300 text-xs"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] text-gray-500 uppercase mb-0.5">Hasta</label>
+                  <input
+                    type="date"
+                    value={newWeek.endDate || ''}
+                    onChange={(e) => handleEndDateChange(e.target.value)}
+                    className="w-full p-1 bg-white border border-gray-300 text-xs"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] text-gray-500 uppercase mb-0.5">Fahrtpreis €</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={newWeek.fahrtpreis}
+                    onChange={(e) => setNewWeek((prev: any) => ({ ...prev, fahrtpreis: e.target.value }))}
+                    className="w-full p-1 bg-white border border-gray-300 text-xs"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] text-gray-500 uppercase mb-0.5">Aktion €</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={newWeek.aktion}
+                    onChange={(e) => setNewWeek((prev: any) => ({ ...prev, aktion: e.target.value }))}
+                    className="w-full p-1 bg-white border border-gray-300 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] text-gray-500 uppercase mb-0.5">Servicio €</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={newWeek.serviceFee}
+                    onChange={(e) => setNewWeek((prev: any) => ({ ...prev, serviceFee: e.target.value }))}
+                    className="w-full p-1 bg-white border border-gray-300 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] text-gray-500 uppercase mb-0.5">Propina €</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={newWeek.tip}
+                    onChange={(e) => setNewWeek((prev: any) => ({ ...prev, tip: e.target.value }))}
+                    className="w-full p-1 bg-white border border-gray-300 text-xs"
+                  />
+                </div>
               </div>
               <button
                 type="submit"

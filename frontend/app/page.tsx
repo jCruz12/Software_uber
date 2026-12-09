@@ -46,8 +46,10 @@ export default function App() {
   const [contractModalEmp, setContractModalEmp] = useState<any>(null);
 
   const [newWeek, setNewWeek] = useState({
-    kw: 'KW 39',
-    dateRange: '22.09 - 28.09',
+    kw: '',
+    startDate: '',
+    endDate: '',
+    dateRange: '',
     fahrtpreis: '',
     aktion: '',
     serviceFee: '',
@@ -312,7 +314,7 @@ export default function App() {
 
       if (res.ok) {
         fetchEmployeeEarnings(empId);
-        setNewWeek({ kw: 'KW 39', dateRange: '', fahrtpreis: '', aktion: '', serviceFee: '', tip: '' });
+        setNewWeek({ kw: '', startDate: '', endDate: '', dateRange: '', fahrtpreis: '', aktion: '', serviceFee: '', tip: '' });
       }
     } catch (error) {
       console.error('Error al guardar semana en la BD:', error);
