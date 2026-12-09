@@ -40,7 +40,7 @@ export default function App() {
   const [viewingEmployee, setViewingEmployee] = useState<any>(null);
   const [deletingEmployeeId, setDeletingEmployeeId] = useState<any>(null);
   const [earningsModalEmp, setEarningsModalEmp] = useState<any>(null);
-  
+
   const [earningsDataMap, setEarningsDataMap] = useState<Record<string, any>>({});
 
   const [contractModalEmp, setContractModalEmp] = useState<any>(null);
@@ -83,27 +83,35 @@ export default function App() {
       const data = await res.json();
       if (Array.isArray(data)) {
         setEmployees(data);
-        data.forEach((emp: any) => fetchEmployeeEarnings(emp.id));
+        data.forEach((emp: any) => fetchEmployeeEarnings(emp.id, emp.contractType));
       }
     } catch (error) {
       console.error('Error cargando empleados:', error);
     }
   };
 
-  const fetchEmployeeEarnings = async (empId: string) => {
+  const fetchEmployeeEarnings = async (empId: string, empContractType?: string) => {
     try {
       const res = await fetch(`${API_URL}/api/employees/${empId}/earnings`);
       const data = await res.json();
-      
+      const resolvedContract = data.config?.contractType || empContractType || 'Minijob';
+      const defaultLimit = resolvedContract === 'Minijob' ? 603 : 0;
+
       setEarningsDataMap(prev => ({
         ...prev,
         [empId]: {
-          contractType: data.config?.contractType || 'Teilzeit',
-          contractHours: data.config?.contractHours || 30,
-          hourlyRate: data.config?.hourlyRate || 13.90,
-          commissionRate: data.config?.commissionRate || 40,
-          vacationProvision: data.config?.vacationProvision || 0,
-          cashPaidInHand: data.config?.cashPaidInHand || 0,
+          contractType: resolvedContract,
+          contractHours: data.config?.contractHours ?? 30,
+          hourlyRate: data.config?.hourlyRate ?? 13.90,
+          commissionRate: data.config?.commissionRate ?? 40,
+          minijobLimit: data.config?.minijobLimit ?? defaultLimit,
+          vacationCode: data.config?.vacationCode || 'URL-01',
+          vacationAmount: data.config?.vacationAmount ?? data.config?.vacationProvision ?? 0,
+          vacationProvision: data.config?.vacationProvision ?? data.config?.vacationAmount ?? 0,
+          nightBonusAmount: data.config?.nightBonusAmount ?? 0,
+          includeNightBonusInPayroll: Boolean(data.config?.includeNightBonusInPayroll),
+          advancesAmount: data.config?.advancesAmount ?? 0,
+          cashPaidInHand: data.config?.cashPaidInHand ?? 0,
           weeks: data.weeks || [],
           fines: data.fines || []
         }
@@ -159,12 +167,20 @@ export default function App() {
   }, [employees]);
 
   const getEmployeeEarningsData = (empId: string) => {
+    const emp = employees.find(e => e.id === empId);
+    const fallbackContract = emp?.contractType || 'Minijob';
     return earningsDataMap[empId] || {
-      contractType: 'Teilzeit',
+      contractType: fallbackContract,
       contractHours: 30,
       hourlyRate: 13.90,
       commissionRate: 40,
+      minijobLimit: fallbackContract === 'Minijob' ? 603 : 0,
+      vacationCode: 'URL-01',
+      vacationAmount: 0,
       vacationProvision: 0,
+      nightBonusAmount: 0,
+      includeNightBonusInPayroll: false,
+      advancesAmount: 0,
       weeks: [],
       fines: [],
       cashPaidInHand: 0,
@@ -183,11 +199,17 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contractType: merged.contractType,
-          contractHours: Number(merged.contractHours),
-          hourlyRate: Number(merged.hourlyRate),
-          commissionRate: Number(merged.commissionRate),
-          vacationProvision: Number(merged.vacationProvision),
-          cashPaidInHand: Number(merged.cashPaidInHand)
+          contractHours: Number(merged.contractHours) || 0,
+          hourlyRate: Number(merged.hourlyRate) || 0,
+          commissionRate: Number(merged.commissionRate) || 0,
+          minijobLimit: Number(merged.minijobLimit) || 0,
+          vacationCode: merged.vacationCode || 'URL-01',
+          vacationAmount: Number(merged.vacationAmount ?? merged.vacationProvision) || 0,
+          vacationProvision: Number(merged.vacationAmount ?? merged.vacationProvision) || 0,
+          nightBonusAmount: Number(merged.nightBonusAmount) || 0,
+          includeNightBonusInPayroll: Boolean(merged.includeNightBonusInPayroll),
+          advancesAmount: Number(merged.advancesAmount) || 0,
+          cashPaidInHand: Number(merged.cashPaidInHand) || 0
         })
       });
     } catch (error) {
@@ -197,15 +219,17 @@ export default function App() {
 
   const computeEarningsSummary = (empId: string) => {
     const data = getEmployeeEarningsData(empId);
-    
-    const calculatedWeeks = data.weeks.map((w: any) => {
+    const emp = employees.find(e => e.id === empId);
+    const commissionRate = Number(data.commissionRate ?? 40);
+
+    const calculatedWeeks = (data.weeks || []).map((w: any) => {
       const fahrtpreis = Number(w.fahrtpreis) || 0;
       const aktion = Number(w.aktion) || 0;
       const serviceFee = Number(w.serviceFee) || 0;
       const tip = Number(w.tip) || 0;
 
       const tripNetTotal = fahrtpreis + aktion - serviceFee;
-      const driverShare = tripNetTotal * (data.commissionRate / 100);
+      const driverShare = tripNetTotal * (commissionRate / 100);
       const weekTotal = driverShare + tip;
 
       return { ...w, tripNetTotal, driverShare, weekTotal };
@@ -215,19 +239,37 @@ export default function App() {
     const totalAktion = calculatedWeeks.reduce((acc: number, w: any) => acc + (Number(w.aktion) || 0), 0);
     const totalServiceFee = calculatedWeeks.reduce((acc: number, w: any) => acc + (Number(w.serviceFee) || 0), 0);
     const totalTips = calculatedWeeks.reduce((acc: number, w: any) => acc + (Number(w.tip) || 0), 0);
-    
+
     const gesamtBruttoTrips = totalFahrtpreis + totalAktion - totalServiceFee;
-    const totalDriverCommission = gesamtBruttoTrips * (data.commissionRate / 100);
+    const totalDriverCommission = gesamtBruttoTrips * (commissionRate / 100);
     const totalGrossDriverEarnings = totalDriverCommission + totalTips;
 
     const totalFines = (data.fines || []).reduce((acc: number, f: any) => acc + (Number(f.amount) || 0), 0);
     const monthlyContractBasePay = (Number(data.contractHours) || 0) * 4.33 * (Number(data.hourlyRate) || 0);
 
-    const totalDeductions = totalFines + (Number(data.vacationProvision) || 0);
-    const totalNetEarnings = Math.max(0, totalGrossDriverEarnings - totalDeductions);
+    const vacationAmount = Number(data.vacationAmount ?? data.vacationProvision) || 0;
+    const nightBonusAmount = Number(data.nightBonusAmount) || 0;
+    const includedNightBonus = data.includeNightBonusInPayroll ? nightBonusAmount : 0;
+    const advancesAmount = Number(data.advancesAmount) || 0;
 
-    const cashPaid = Number(data.cashPaidInHand) || 0;
-    const bankTransferAmount = Math.max(0, totalNetEarnings - cashPaid);
+    // Primero bruto/comisión + propina, luego vacaciones (código aparte), suplemento nocturno si aplica, y se restan adelantos
+    const payrollBaseAndTip = totalDriverCommission + totalTips;
+    const rawPayrollTotal = Math.max(0, payrollBaseAndTip + vacationAmount + includedNightBonus - advancesAmount);
+
+    const effectiveContractType = data.contractType || emp?.contractType || 'Minijob';
+    const isMinijob = effectiveContractType === 'Minijob';
+    const minijobLimit = Number(data.minijobLimit ?? (isMinijob ? 603 : 0));
+
+    const bankTransferAmount = isMinijob && minijobLimit > 0
+      ? Math.min(rawPayrollTotal, minijobLimit)
+      : rawPayrollTotal;
+
+    const overflowCash = Math.max(0, rawPayrollTotal - bankTransferAmount);
+    const cashPaid = (Number(data.cashPaidInHand) || 0) + overflowCash;
+
+    // Cálculo interno total incluyendo multas internas y adelantos
+    const totalDeductions = totalFines + advancesAmount;
+    const totalNetEarnings = Math.max(0, totalGrossDriverEarnings + vacationAmount + includedNightBonus - totalDeductions);
 
     return {
       calculatedWeeks,
@@ -240,6 +282,11 @@ export default function App() {
       totalGrossDriverEarnings,
       totalFines,
       monthlyContractBasePay,
+      vacationAmount,
+      nightBonusAmount,
+      includedNightBonus,
+      advancesAmount,
+      payrollBaseAndTip,
       totalDeductions,
       totalNetEarnings,
       cashPaid,
@@ -430,7 +477,7 @@ export default function App() {
   };
 
   const renderContractBadge = (contrato: string) => {
-    switch(contrato) {
+    switch (contrato) {
       case 'Minijob':
         return <span className="bg-gray-100 border border-gray-300 text-black px-2 py-0.5 text-xs font-semibold">Minijob</span>;
       case '1/2 Tiempo':
@@ -494,16 +541,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F6F6F6] text-black flex flex-col font-sans print:bg-white print:text-black">
-      
-      <Navbar 
-        selectedEmployer={selectedEmployer} 
-        setSelectedEmployer={setSelectedEmployer} 
-        EMPLOYERS={EMPLOYERS} 
-        handleLogout={handleLogout} 
+
+      <Navbar
+        selectedEmployer={selectedEmployer}
+        setSelectedEmployer={setSelectedEmployer}
+        EMPLOYERS={EMPLOYERS}
+        handleLogout={handleLogout}
       />
 
       <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 print:p-0 print:max-w-none">
-        
+
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 print:hidden">
           <div>
             <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-1">Base de Datos Conectada - Sistema de Nóminas</div>
