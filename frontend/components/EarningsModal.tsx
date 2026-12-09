@@ -52,7 +52,7 @@ export default function EarningsModal({
   const vacationAmount = Number(eData.vacationAmount ?? eData.vacationProvision ?? summary.vacationAmount ?? 0);
   const basePlusTip = Number(summary.payrollBaseAndTip ?? (summary.totalDriverCommission + summary.totalTips));
   const includedNightBonus = nightBonusEnabled ? nightBonusValue : 0;
-  const rawPayrollTotal = Math.max(0, basePlusTip + includedNightBonus + vacationAmount - advancesValue);
+  const rawPayrollTotal = Math.max(0, basePlusTip - vacationAmount + includedNightBonus - advancesValue);
   const cappedPayrollTransfer = isMinijob && minijobLimit > 0
     ? Math.min(rawPayrollTotal, minijobLimit)
     : rawPayrollTotal;
@@ -624,9 +624,9 @@ export default function EarningsModal({
                   <span className="text-gray-400">Base + Propina en Nómina:</span>
                   <span>€{basePlusTip.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-emerald-300">
+                <div className="flex justify-between text-red-400">
                   <span>Vacaciones ({vacationCode}):</span>
-                  <span>+€{vacationAmount.toFixed(2)}</span>
+                  <span>-€{vacationAmount.toFixed(2)}</span>
                 </div>
                 {nightBonusEnabled && (
                   <div className="flex justify-between text-indigo-300">
@@ -655,7 +655,7 @@ export default function EarningsModal({
                 €{cappedPayrollTransfer.toFixed(2)}
               </div>
               <p className="text-[11px] text-gray-300 font-mono">
-                Incluye base/bruto + propina{nightBonusEnabled ? ' + nocturno' : ''} + vacaciones ({vacationCode}) − adelantos, respetando límite.
+                Incluye base/bruto + propina{nightBonusEnabled ? ' + nocturno' : ''} − vacaciones ({vacationCode}) − adelantos, respetando límite.
               </p>
             </div>
 

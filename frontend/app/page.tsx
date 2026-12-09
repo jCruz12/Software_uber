@@ -254,9 +254,8 @@ export default function App() {
     const includedNightBonus = data.includeNightBonusInPayroll ? nightBonusAmount : 0;
     const advancesAmount = Number(data.advancesAmount) || 0;
 
-    // Primero bruto/comisión + propina, luego vacaciones (código aparte), suplemento nocturno si aplica, y se restan adelantos
     const payrollBaseAndTip = totalDriverCommission + totalTips;
-    const rawPayrollTotal = Math.max(0, payrollBaseAndTip + vacationAmount + includedNightBonus - advancesAmount);
+    const rawPayrollTotal = Math.max(0, payrollBaseAndTip - vacationAmount + includedNightBonus - advancesAmount);
 
     const effectiveContractType = data.contractType || emp?.contractType || 'Minijob';
     const isMinijob = effectiveContractType === 'Minijob';
@@ -269,9 +268,8 @@ export default function App() {
     const overflowCash = Math.max(0, rawPayrollTotal - bankTransferAmount);
     const cashPaid = (Number(data.cashPaidInHand) || 0) + overflowCash;
 
-    // Cálculo interno total incluyendo multas internas y adelantos
-    const totalDeductions = totalFines + advancesAmount;
-    const totalNetEarnings = Math.max(0, totalGrossDriverEarnings + vacationAmount + includedNightBonus - totalDeductions);
+    const totalDeductions = vacationAmount + totalFines + advancesAmount;
+    const totalNetEarnings = Math.max(0, totalGrossDriverEarnings + includedNightBonus - totalDeductions);
 
     return {
       calculatedWeeks,
