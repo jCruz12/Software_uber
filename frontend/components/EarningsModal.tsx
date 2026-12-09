@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { X, Printer, Briefcase, Calendar, ShieldAlert, Receipt, Plus, Moon, Palmtree, Banknote } from 'lucide-react';
 
 export default function EarningsModal({
@@ -59,6 +59,36 @@ export default function EarningsModal({
   const overflowCash = Math.max(0, rawPayrollTotal - cappedPayrollTransfer);
   const finalCashInHand = Number((summary.cashPaid || 0) + overflowCash);
 
+  const [payrollExtractText, setPayrollExtractText] = useState('');
+  const [extractStatus, setExtractStatus] = useState<string>('');
+  const [isExtracting, setIsExtracting] = useState(false);
+
+  const handleExtractPayrollData = async () => {
+    if (!payrollExtractText.trim()) return;
+    setIsExtracting(true);
+    setExtractStatus('');
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://software-uber.onrender.com';
+      const res = await fetch(`${apiUrl}/api/employees/${emp.id}/extract-payroll`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rawText: payrollExtractText })
+      });
+      const data = await res.json();
+      if (res.ok && data.employee) {
+        setEarningsModalEmp((prev: any) => ({ ...prev, ...data.employee }));
+        setExtractStatus('Datos fiscales y de SS extraídos y guardados en BD.');
+        setPayrollExtractText('');
+      } else {
+        setExtractStatus(data.error || 'No se pudieron extraer los datos.');
+      }
+    } catch (err) {
+      setExtractStatus('Error de conexión al extraer datos.');
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 print:fixed print:inset-0 print:bg-white print:p-0 print:m-0 print:z-[9999]">
       <div className="bg-white text-black w-full max-w-5xl p-4 sm:p-8 border border-gray-400 shadow-2xl relative max-h-[95vh] overflow-y-auto print:max-h-none print:shadow-none print:border-0 print:p-6 print:w-full print:max-w-none print:overflow-visible">
@@ -112,6 +142,34 @@ export default function EarningsModal({
                   Seguro médico (extraído): {emp.krankenkasse || '-'}
                 </p>
               </div>
+            </div>
+          </div>
+
+          <div className="mb-4 bg-emerald-50/40 border border-emerald-200 p-3 print:hidden">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-950">
+                Extracción Automática de Datos Fiscales / SS (Sin Ingreso Manual)
+              </span>
+              {extractStatus && (
+                <span className="text-[11px] font-mono font-bold text-emerald-800">{extractStatus}</span>
+              )}
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <textarea
+                rows={2}
+                value={payrollExtractText}
+                onChange={(e) => setPayrollExtractText(e.target.value)}
+                placeholder="Pega aquí el texto de la nómina Lexware (ej. Pers.-Nr., SV-Nummer, Steuer ID Nr., Kasse, IBAN)..."
+                className="flex-1 bg-white border border-gray-300 p-2 text-xs font-mono focus:outline-none focus:border-black"
+              />
+              <button
+                type="button"
+                onClick={handleExtractPayrollData}
+                disabled={isExtracting}
+                className="px-4 py-2 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shrink-0"
+              >
+                {isExtracting ? 'Extrayendo...' : 'Extraer y Guardar'}
+              </button>
             </div>
           </div>
 
