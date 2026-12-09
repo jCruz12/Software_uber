@@ -19,7 +19,9 @@ export default function EmployeeFormModal({
         <button onClick={() => { setIsAddModalOpen(false); setEditingEmployee(null); }} className="absolute top-6 right-6 text-gray-400 hover:text-black"><X className="w-5 h-5" /></button>
 
         <h2 className="text-2xl font-extrabold tracking-tight mb-1">{editingEmployee ? 'Editar Empleado' : 'Nuevo Empleado'}</h2>
-        <p className="text-xs text-gray-500 mb-6">Todos los campos son obligatorios para guardar en la base de datos.</p>
+        <p className="text-xs text-gray-500 mb-6">
+          Los datos fiscales y de seguridad social se extraen automáticamente de los reportes/nóminas si no se cargan aquí.
+        </p>
 
         <form onSubmit={editingEmployee ? handleUpdateEmployee : handleCreateEmployee} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-medium">
           <div>
@@ -53,20 +55,20 @@ export default function EmployeeFormModal({
             <input type="date" name="birthDate" required value={formData.birthDate} onChange={handleFormChange} className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none font-mono" />
           </div>
           <div>
-            <label className="block text-gray-600 mb-1">Seguro Medico</label>
-            <input type="text" name="krankenkasse" required value={formData.krankenkasse} onChange={handleFormChange} className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none" />
+            <label className="block text-gray-600 mb-1">Seguro Médico (Extraído)</label>
+            <input type="text" name="krankenkasse" value={formData.krankenkasse || ''} onChange={handleFormChange} placeholder="Se extrae de nómina" className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none" />
           </div>
           <div>
-            <label className="block text-gray-600 mb-1">Empleo Marginal *</label>
-            <input type="text" name="marginalEmp" required value={formData.marginalEmp} onChange={handleFormChange} className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none font-mono" />
+            <label className="block text-gray-600 mb-1">Empleo Marginal</label>
+            <input type="text" name="marginalEmp" value={formData.marginalEmp || ''} onChange={handleFormChange} className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none font-mono" />
           </div>
           <div>
-            <label className="block text-gray-600 mb-1">Número de identificación fiscal *</label>
-            <input type="text" name="stNummer" required value={formData.stNummer} onChange={handleFormChange} className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none font-mono" />
+            <label className="block text-gray-600 mb-1">Número de identificación fiscal (Extraído)</label>
+            <input type="text" name="stNummer" value={formData.stNummer || ''} onChange={handleFormChange} placeholder="Se extrae de nómina" className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none font-mono" />
           </div>
           <div>
-            <label className="block text-gray-600 mb-1">Número de seguridad social *</label>
-            <input type="text" name="svNummer" required value={formData.svNummer} onChange={handleFormChange} className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none font-mono" />
+            <label className="block text-gray-600 mb-1">Número de seguridad social (Extraído)</label>
+            <input type="text" name="svNummer" value={formData.svNummer || ''} onChange={handleFormChange} placeholder="Se extrae de nómina" className="w-full bg-gray-100 p-3 border border-transparent focus:bg-white focus:border-black focus:outline-none font-mono" />
           </div>
           <div className="sm:col-span-2">
             <label className="block text-gray-600 mb-1">Dirección (Calle y Número) *</label>

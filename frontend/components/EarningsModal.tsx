@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Printer, Briefcase, Calendar, ShieldAlert, Receipt, Plus } from 'lucide-react';
+import { X, Printer, Briefcase, Calendar, ShieldAlert, Receipt, Plus, Moon, Palmtree, Banknote } from 'lucide-react';
 
 export default function EarningsModal({
   earningsModalEmp,
@@ -21,402 +21,518 @@ export default function EarningsModal({
   if (!earningsModalEmp) return null;
 
   const emp = earningsModalEmp;
-  const eData = getEmployeeEarningsData(emp.id);
-  const summary = computeEarningsSummary(emp.id);
+  const eData = getEmployeeEarningsData(emp.id) || {};
+  const summary = computeEarningsSummary(emp.id) || {
+    calculatedWeeks: [],
+    totalFahrtpreis: 0,
+    totalAktion: 0,
+    totalServiceFee: 0,
+    gesamtBruttoTrips: 0,
+    totalDriverCommission: 0,
+    totalTips: 0,
+    totalGrossDriverEarnings: 0,
+    totalFines: 0,
+    totalDeductions: 0,
+    totalNetEarnings: 0,
+    bankTransferAmount: 0,
+    cashPaid: 0,
+    monthlyContractBasePay: 0,
+    advancesAmount: 0,
+    vacationAmount: 0,
+    nightBonusAmount: 0,
+    payrollBaseAndTip: 0
+  };
+
+  const isMinijob = (eData.contractType || emp.contractType) === 'Minijob';
+  const minijobLimit = Number(eData.minijobLimit ?? (emp.contractType === 'Minijob' ? 603 : 0));
+  const nightBonusEnabled = Boolean(eData.includeNightBonusInPayroll);
+  const nightBonusValue = Number(eData.nightBonusAmount || 0);
+  const advancesValue = Number(eData.advancesAmount ?? summary.advancesAmount ?? 0);
+  const vacationCode = eData.vacationCode || 'URL-01';
+  const vacationAmount = Number(eData.vacationAmount ?? eData.vacationProvision ?? summary.vacationAmount ?? 0);
+  const basePlusTip = Number(summary.payrollBaseAndTip ?? (summary.totalDriverCommission + summary.totalTips));
+  const includedNightBonus = nightBonusEnabled ? nightBonusValue : 0;
+  const rawPayrollTotal = Math.max(0, basePlusTip + includedNightBonus + vacationAmount - advancesValue);
+  const cappedPayrollTransfer = isMinijob && minijobLimit > 0
+    ? Math.min(rawPayrollTotal, minijobLimit)
+    : rawPayrollTotal;
+  const overflowCash = Math.max(0, rawPayrollTotal - cappedPayrollTransfer);
+  const finalCashInHand = Number((summary.cashPaid || 0) + overflowCash);
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 print:fixed print:inset-0 print:bg-white print:p-0 print:m-0 print:z-[9999]">
-        <div className="bg-white text-black w-full max-w-5xl p-4 sm:p-8 border border-gray-400 shadow-2xl relative max-h-[95vh] overflow-y-auto print:max-h-none print:shadow-none print:border-0 print:p-6 print:w-full print:max-w-none print:overflow-visible">
-        
-        <button 
-          onClick={() => setEarningsModalEmp(null)} 
+      <div className="bg-white text-black w-full max-w-5xl p-4 sm:p-8 border border-gray-400 shadow-2xl relative max-h-[95vh] overflow-y-auto print:max-h-none print:shadow-none print:border-0 print:p-6 print:w-full print:max-w-none print:overflow-visible">
+
+        <button
+          onClick={() => setEarningsModalEmp(null)}
           className="absolute top-6 right-6 text-gray-400 hover:text-black print:hidden"
         >
           <X className="w-6 h-6" />
         </button>
 
-      <div id="payroll-document" className="space-y-4 print:p-0 print:space-y-3">
-        
-        <div className="border-b border-gray-300 pb-3 mb-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 print:hidden">
-            <div className="flex items-center gap-2">
-              <span className="bg-black text-white px-2.5 py-1 font-extrabold text-sm tracking-tight">Uber Staff</span>
-              <span className="text-xs font-mono uppercase bg-emerald-100 text-emerald-900 px-2 py-0.5 font-bold border border-emerald-300">
-                Nómina & Ganancias Semanales
-              </span>
-            </div>
-            
-            <div className="flex items-center gap-2 print:hidden">
-              <button
-                onClick={handlePrintPayroll}
-                className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-black text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border border-gray-300 transition-all"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Imprimir / PDF</span>
-              </button>
-            </div>
-          </div>
+        <div id="payroll-document" className="space-y-4 print:p-0 print:space-y-3">
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 bg-gray-50 p-3 border border-gray-200 print:bg-white print:border-0 print:p-0">
-            <div>
-              <h2 className="text-xl font-extrabold tracking-tight text-black">{emp.lastName}, {emp.firstName}</h2>
-              <p className="text-[11px] text-gray-600 font-mono mt-0.5">
-                <strong>ID:</strong> {emp.id} | <strong>Dirección:</strong> {emp.address || '-'}, {emp.zipCode} {emp.city}
-              </p>
-              <p className="text-[11px] text-gray-600 font-mono">
-                <strong>Id. fiscal:</strong> {emp.stNummer || '-'} | <strong>Seg. social:</strong> {emp.svNummer || '-'}
-              </p>
-            </div>
+          <div className="border-b border-gray-300 pb-3 mb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 print:hidden">
+              <div className="flex items-center gap-2">
+                <span className="bg-black text-white px-2.5 py-1 font-extrabold text-sm tracking-tight">Uber Staff</span>
+                <span className="text-xs font-mono uppercase bg-emerald-100 text-emerald-900 px-2 py-0.5 font-bold border border-emerald-300">
+                  Nómina & Ganancias Semanales
+                </span>
+              </div>
 
-            <div className="flex flex-col justify-end text-left md:text-right border-t md:border-t-0 border-gray-200 pt-1 md:pt-0">
-              <p className="text-[11px] font-semibold text-gray-800">
-                Empleador: <span className="font-extrabold text-black">{selectedEmployer.name}</span>
-              </p>
-              <p className="text-[10px] text-gray-500">{selectedEmployer.address}</p>
-              <p className="text-[11px] font-mono text-emerald-800 font-bold mt-0.5">
-                Seguro medico : {emp.krankenkasse || '-'}
-              </p>
-            </div>
-          </div>
-        </div>
- 
-        <div className="mb-4 bg-white border border-gray-300 p-3 print:border-gray-200">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
-              <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
-              Parámetros del Contrato y Porcentajes de Ganancia
-            </h3>
-            <span className="text-[10px] text-gray-500 font-mono">Guardado en DB</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-            <div>
-              <span className="block text-gray-600 font-bold mb-0.5">Tipo Contrato</span>
-              <div className="w-full bg-gray-100 p-1.5 border border-gray-300 font-bold text-black flex items-center">
-                {eData.contractType === 'Teilzeit' ? 'Teilzeit (1/2 Tiempo)' : 'Minijob'}
+              <div className="flex items-center gap-2 print:hidden">
+                <button
+                  onClick={handlePrintPayroll}
+                  className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-black text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border border-gray-300 transition-all"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Imprimir / PDF</span>
+                </button>
               </div>
             </div>
 
-            <div>
-              <span className="block text-gray-600 font-bold mb-0.5">% Parte Conductor</span>
-              <div className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black flex items-center justify-between">
-                <span>{eData.commissionRate}</span>
-                <span className="text-gray-500">%</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 bg-gray-50 p-3 border border-gray-200 print:bg-white print:border-0 print:p-0">
+              <div>
+                <h2 className="text-xl font-extrabold tracking-tight text-black">{emp.lastName}, {emp.firstName}</h2>
+                <p className="text-[11px] text-gray-600 font-mono mt-0.5">
+                  <strong>ID:</strong> {emp.id} | <strong>Dirección:</strong> {emp.address || '-'}, {emp.zipCode || ''} {emp.city || ''}
+                </p>
+                <p className="text-[11px] text-gray-600 font-mono">
+                  <strong>Id. fiscal (extraído):</strong> {emp.stNummer || 'Pendiente de extracción'} | <strong>Seg. social (extraído):</strong> {emp.svNummer || 'Pendiente de extracción'}
+                </p>
+              </div>
+
+              <div className="flex flex-col justify-end text-left md:text-right border-t md:border-t-0 border-gray-200 pt-1 md:pt-0">
+                <p className="text-[11px] font-semibold text-gray-800">
+                  Empleador: <span className="font-extrabold text-black">{selectedEmployer?.name}</span>
+                </p>
+                <p className="text-[10px] text-gray-500">{selectedEmployer?.address}</p>
+                <p className="text-[11px] font-mono text-emerald-800 font-bold mt-0.5">
+                  Seguro médico (extraído): {emp.krankenkasse || '-'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-4 bg-white border border-gray-300 p-3 print:border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
+                <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
+                Parámetros del Contrato y Límites de Nómina
+              </h3>
+              <span className="text-[10px] text-gray-500 font-mono">Guardado en DB</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+              <div>
+                <span className="block text-gray-600 font-bold mb-0.5">Tipo Contrato (Fijo)</span>
+                <div className="w-full bg-gray-100 p-1.5 border border-gray-300 font-bold text-black flex items-center">
+                  {(eData.contractType || emp.contractType) === 'Teilzeit' ? 'Teilzeit (1/2 Tiempo)' : 'Minijob'}
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-gray-600 font-bold mb-0.5">% Parte Conductor (Fijo)</span>
+                <div className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black flex items-center justify-between">
+                  <span>{eData.commissionRate ?? 40}</span>
+                  <span className="text-gray-500">%</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-gray-600 font-bold mb-0.5">Horas Contrato (h/sem)</label>
+                <input
+                  type="number"
+                  value={eData.contractHours ?? ''}
+                  onChange={(e) => updateEmployeeEarningsConfig(emp.id, { contractHours: Number(e.target.value) })}
+                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-600 font-bold mb-0.5">Tarifa Horaria (€/h)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={eData.hourlyRate ?? ''}
+                  onChange={(e) => updateEmployeeEarningsConfig(emp.id, { hourlyRate: Number(e.target.value) })}
+                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-600 font-bold mb-0.5">Tope Nómina / Minijob (€)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={minijobLimit}
+                  onChange={(e) => updateEmployeeEarningsConfig(emp.id, { minijobLimit: Number(e.target.value) })}
+                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
+                />
               </div>
             </div>
 
-            <div>
-              <label className="block text-gray-600 font-bold mb-0.5">Horas Contrato (h/sem)</label>
-              <input
-                type="number"
-                value={eData.contractHours}
-                onChange={(e) => updateEmployeeEarningsConfig(emp.id, { contractHours: Number(e.target.value) })}
-                className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
-              />
-            </div>
-
-            <div>
-              <label className="block text-gray-600 font-bold mb-0.5">Tarifa Horaria (€/h)</label>
-              <input
-                type="number"
-                step="0.01"
-                value={eData.hourlyRate}
-                onChange={(e) => updateEmployeeEarningsConfig(emp.id, { hourlyRate: Number(e.target.value) })}
-                className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
-              />
-            </div>
-          </div>
-
-          {eData.contractType === 'Teilzeit' && (
-            <div className="mt-2 p-2 bg-gray-100 border-l-4 border-black text-[11px] font-mono flex justify-between items-center">
-              <span>Base teórica según contrato ({eData.contractHours}h x 4.33 sem x €{eData.hourlyRate}/h):</span>
-              <strong className="text-black font-extrabold">€{summary.monthlyContractBasePay.toFixed(2)}</strong>
-            </div>
-          )}
-        </div>
-
-        <div className="mb-4 bg-white border border-gray-300 p-3">
-          <div className="flex justify-between items-center mb-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5 text-black" />
-              Detalle de Semanas de Trabajo (Kalenderwoche - KW)
-            </h3>
-            <span className="text-[11px] font-mono font-semibold text-emerald-800">
-              Semanas registradas: {summary.calculatedWeeks.length}
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-center text-[11px] font-mono border-collapse border border-gray-300">
-              <thead className="bg-black text-white uppercase text-[10px] tracking-wider">
-                <tr>
-                  <th className="p-1.5 border border-gray-800">KW</th>
-                  <th className="p-1.5 border border-gray-800">Fechas</th>
-                  <th className="p-1.5 border border-gray-800">Fahrtpreis (€)</th>
-                  <th className="p-1.5 border border-gray-800">Aktion (€)</th>
-                  <th className="p-1.5 border border-gray-800">Comisión Serv. (€)</th>
-                  <th className="p-1.5 border border-gray-800 bg-gray-800">Total Net Viajes (€)</th>
-                  <th className="p-1.5 border border-gray-800 bg-emerald-900">{eData.commissionRate}% Conductor (€)</th>
-                  <th className="p-1.5 border border-gray-800">Propina (€)</th>
-                  <th className="p-1.5 border border-gray-800 bg-emerald-950">Total Semanal (€)</th>
-                  <th className="p-1.5 border border-gray-800 print:hidden">Acción</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {summary.calculatedWeeks.map((w: any) => (
-                  <tr key={w.id} className="hover:bg-gray-50">
-                    <td className="p-1.5 border border-gray-200 font-bold text-black">{w.kw}</td>
-                    <td className="p-1.5 border border-gray-200 text-gray-600">{w.dateRange}</td>
-                    <td className="p-1.5 border border-gray-200">€{Number(w.fahrtpreis).toFixed(2)}</td>
-                    <td className="p-1.5 border border-gray-200 text-emerald-700">€{Number(w.aktion).toFixed(2)}</td>
-                    <td className="p-1.5 border border-gray-200 text-red-600">-€{Number(w.serviceFee).toFixed(2)}</td>
-                    <td className="p-1.5 border border-gray-200 font-bold bg-gray-50">€{w.tripNetTotal.toFixed(2)}</td>
-                    <td className="p-1.5 border border-gray-200 font-bold text-emerald-800 bg-emerald-50/50">
-                      €{w.driverShare.toFixed(2)}
-                    </td>
-                    <td className="p-1.5 border border-gray-200">€{Number(w.tip).toFixed(2)}</td>
-                    <td className="p-1.5 border border-gray-200 font-extrabold text-black bg-gray-100">
-                      €{w.weekTotal.toFixed(2)}
-                    </td>
-                    <td className="p-1.5 border border-gray-200 text-center print:hidden">
-                      <button
-                        onClick={() => handleDeleteWeek(emp.id, w.id)}
-                        className="text-gray-400 hover:text-red-600 transition-colors p-1"
-                        title="Eliminar semana"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-
-              <tfoot className="bg-gray-100 font-extrabold text-black">
-                <tr>
-                  <td colSpan={2} className="p-1.5 border border-gray-300 text-right uppercase text-[10px]">Totales Mes:</td>
-                  <td className="p-1.5 border border-gray-300">€{summary.totalFahrtpreis.toFixed(2)}</td>
-                  <td className="p-1.5 border border-gray-300 text-emerald-800">€{summary.totalAktion.toFixed(2)}</td>
-                  <td className="p-1.5 border border-gray-300 text-red-600">-€{summary.totalServiceFee.toFixed(2)}</td>
-                  <td className="p-1.5 border border-gray-300 bg-gray-200">€{summary.gesamtBruttoTrips.toFixed(2)}</td>
-                  <td className="p-1.5 border border-gray-300 bg-emerald-100 text-emerald-900">€{summary.totalDriverCommission.toFixed(2)}</td>
-                  <td className="p-1.5 border border-gray-300">€{summary.totalTips.toFixed(2)}</td>
-                  <td className="p-1.5 border border-gray-300 bg-black text-white">€{summary.totalGrossDriverEarnings.toFixed(2)}</td>
-                  <td className="p-1.5 border border-gray-300 print:hidden"></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-
-          <form onSubmit={(e) => handleAddWeek(emp.id, e)} className="mt-3 pt-2 border-t border-gray-200 bg-gray-50 p-2.5 print:hidden">
-            <div className="text-[11px] font-bold text-gray-700 uppercase mb-1.5">Agregar Nueva Semana (KW) a la Base de Datos</div>
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs font-mono">
-              <input
-                type="text"
-                placeholder="KW (ej. KW 39)"
-                value={newWeek.kw}
-                onChange={(e) => setNewWeek((prev: any) => ({ ...prev, kw: e.target.value }))}
-                className="p-1 bg-white border border-gray-300 text-xs"
-                required
-              />
-              <input
-                type="text"
-                placeholder="Fechas (22.09 - 28.09)"
-                value={newWeek.dateRange}
-                onChange={(e) => setNewWeek((prev: any) => ({ ...prev, dateRange: e.target.value }))}
-                className="p-1 bg-white border border-gray-300 text-xs"
-              />
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Fahrtpreis €"
-                value={newWeek.fahrtpreis}
-                onChange={(e) => setNewWeek((prev: any) => ({ ...prev, fahrtpreis: e.target.value }))}
-                className="p-1 bg-white border border-gray-300 text-xs"
-                required
-              />
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Aktion €"
-                value={newWeek.aktion}
-                onChange={(e) => setNewWeek((prev: any) => ({ ...prev, aktion: e.target.value }))}
-                className="p-1 bg-white border border-gray-300 text-xs"
-              />
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Servicio €"
-                value={newWeek.serviceFee}
-                onChange={(e) => setNewWeek((prev: any) => ({ ...prev, serviceFee: e.target.value }))}
-                className="p-1 bg-white border border-gray-300 text-xs"
-              />
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Propina €"
-                value={newWeek.tip}
-                onChange={(e) => setNewWeek((prev: any) => ({ ...prev, tip: e.target.value }))}
-                className="p-1 bg-white border border-gray-300 text-xs"
-              />
-            </div>
-            <button
-              type="submit"
-              className="mt-2 w-full bg-black hover:bg-gray-800 text-white text-xs font-bold py-1.5 uppercase tracking-wider flex items-center justify-center gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Guardar Semana en BD</span>
-            </button>
-          </form>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <div className="bg-white border border-gray-300 p-3">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2 mb-2">
-              <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
-              Descuentos, Multas y Aktenzeichen
-            </h3>
-
-            {(eData.fines || []).length === 0 ? (
-              <p className="text-xs text-gray-400 italic py-1">Sin multas o descuentos registrados en la BD.</p>
-            ) : (
-              <div className="space-y-1.5 mb-3 font-mono text-xs">
-                {(eData.fines || []).map((f: any) => (
-                  <div key={f.id} className="flex items-center justify-between bg-red-50/60 p-1.5 border border-red-200 text-red-900">
-                    <div>
-                      <div className="font-bold">{f.description}</div>
-                      <div className="text-[10px] text-red-700">AZ: {f.aktenzeichen} | PIN: {f.pin}</div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-red-700">-€{Number(f.amount).toFixed(2)}</span>
-                      <button onClick={() => handleDeleteFine(emp.id, f.id)} className="text-red-400 hover:text-red-800 print:hidden">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+            {isMinijob && minijobLimit > 0 && (
+              <div className="mt-2 p-2 bg-amber-50 border-l-4 border-amber-500 text-[11px] font-mono text-amber-950">
+                Límite en nómina/transferencia configurado en <strong>€{minijobLimit.toFixed(2)}</strong>. El excedente pasa automáticamente a <strong>En mano / Metálico</strong>.
               </div>
             )}
+          </div>
 
-            <form onSubmit={(e) => handleAddFine(emp.id, e)} className="bg-gray-50 p-2.5 border border-gray-200 text-xs print:hidden space-y-1.5">
-              <div className="font-bold text-gray-700 text-[10px] uppercase">Registrar Multa / Descuento en BD</div>
-              <input
-                type="text"
-                placeholder="Descripción de infracción"
-                value={newFine.description}
-                onChange={(e) => setNewFine((prev: any) => ({ ...prev, description: e.target.value }))}
-                className="w-full p-1 bg-white border border-gray-300 text-xs"
-                required
-              />
-              <div className="grid grid-cols-3 gap-1.5 font-mono">
+          <div className="mb-4 bg-white border border-gray-300 p-3">
+            <div className="flex justify-between items-center mb-2">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
+                <Calendar className="w-3.5 h-3.5 text-black" />
+                Detalle de Semanas de Trabajo (Kalenderwoche - KW)
+              </h3>
+              <span className="text-[11px] font-mono font-semibold text-emerald-800">
+                Semanas registradas: {summary.calculatedWeeks.length}
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-center text-[11px] font-mono border-collapse border border-gray-300">
+                <thead className="bg-black text-white uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="p-1.5 border border-gray-800">KW</th>
+                    <th className="p-1.5 border border-gray-800">Fechas</th>
+                    <th className="p-1.5 border border-gray-800">Fahrtpreis (€)</th>
+                    <th className="p-1.5 border border-gray-800">Aktion (€)</th>
+                    <th className="p-1.5 border border-gray-800">Comisión Serv. (€)</th>
+                    <th className="p-1.5 border border-gray-800 bg-gray-800">Total Net Viajes (€)</th>
+                    <th className="p-1.5 border border-gray-800 bg-emerald-900">{eData.commissionRate ?? 40}% Conductor (€)</th>
+                    <th className="p-1.5 border border-gray-800">Propina (€)</th>
+                    <th className="p-1.5 border border-gray-800 bg-emerald-950">Total Semanal (€)</th>
+                    <th className="p-1.5 border border-gray-800 print:hidden">Acción</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {summary.calculatedWeeks.map((w: any) => (
+                    <tr key={w.id} className="hover:bg-gray-50">
+                      <td className="p-1.5 border border-gray-200 font-bold text-black">{w.kw}</td>
+                      <td className="p-1.5 border border-gray-200 text-gray-600">{w.dateRange}</td>
+                      <td className="p-1.5 border border-gray-200">€{Number(w.fahrtpreis).toFixed(2)}</td>
+                      <td className="p-1.5 border border-gray-200 text-emerald-700">€{Number(w.aktion).toFixed(2)}</td>
+                      <td className="p-1.5 border border-gray-200 text-red-600">-€{Number(w.serviceFee).toFixed(2)}</td>
+                      <td className="p-1.5 border border-gray-200 font-bold bg-gray-50">€{Number(w.tripNetTotal).toFixed(2)}</td>
+                      <td className="p-1.5 border border-gray-200 font-bold text-emerald-800 bg-emerald-50/50">
+                        €{Number(w.driverShare).toFixed(2)}
+                      </td>
+                      <td className="p-1.5 border border-gray-200">€{Number(w.tip).toFixed(2)}</td>
+                      <td className="p-1.5 border border-gray-200 font-extrabold text-black bg-gray-100">
+                        €{Number(w.weekTotal).toFixed(2)}
+                      </td>
+                      <td className="p-1.5 border border-gray-200 text-center print:hidden">
+                        <button
+                          onClick={() => handleDeleteWeek(emp.id, w.id)}
+                          className="text-gray-400 hover:text-red-600 transition-colors p-1"
+                          title="Eliminar semana"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+
+                <tfoot className="bg-gray-100 font-extrabold text-black">
+                  <tr>
+                    <td colSpan={2} className="p-1.5 border border-gray-300 text-right uppercase text-[10px]">Totales Mes:</td>
+                    <td className="p-1.5 border border-gray-300">€{summary.totalFahrtpreis.toFixed(2)}</td>
+                    <td className="p-1.5 border border-gray-300 text-emerald-800">€{summary.totalAktion.toFixed(2)}</td>
+                    <td className="p-1.5 border border-gray-300 text-red-600">-€{summary.totalServiceFee.toFixed(2)}</td>
+                    <td className="p-1.5 border border-gray-300 bg-gray-200">€{summary.gesamtBruttoTrips.toFixed(2)}</td>
+                    <td className="p-1.5 border border-gray-300 bg-emerald-100 text-emerald-900">€{summary.totalDriverCommission.toFixed(2)}</td>
+                    <td className="p-1.5 border border-gray-300">€{summary.totalTips.toFixed(2)}</td>
+                    <td className="p-1.5 border border-gray-300 bg-black text-white">€{summary.totalGrossDriverEarnings.toFixed(2)}</td>
+                    <td className="p-1.5 border border-gray-300 print:hidden"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <form onSubmit={(e) => handleAddWeek(emp.id, e)} className="mt-3 pt-2 border-t border-gray-200 bg-gray-50 p-2.5 print:hidden">
+              <div className="text-[11px] font-bold text-gray-700 uppercase mb-1.5">Agregar Nueva Semana (KW) a la Base de Datos</div>
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs font-mono">
                 <input
                   type="text"
-                  placeholder="Aktenzeichen"
-                  value={newFine.aktenzeichen}
-                  onChange={(e) => setNewFine((prev: any) => ({ ...prev, aktenzeichen: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-[11px]"
+                  placeholder="KW (ej. KW 39)"
+                  value={newWeek.kw}
+                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, kw: e.target.value }))}
+                  className="p-1 bg-white border border-gray-300 text-xs"
+                  required
                 />
                 <input
                   type="text"
-                  placeholder="PIN"
-                  value={newFine.pin}
-                  onChange={(e) => setNewFine((prev: any) => ({ ...prev, pin: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-[11px]"
+                  placeholder="Fechas (22.09 - 28.09)"
+                  value={newWeek.dateRange}
+                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, dateRange: e.target.value }))}
+                  className="p-1 bg-white border border-gray-300 text-xs"
                 />
                 <input
                   type="number"
                   step="0.01"
-                  placeholder="Monto €"
-                  value={newFine.amount}
-                  onChange={(e) => setNewFine((prev: any) => ({ ...prev, amount: e.target.value }))}
-                  className="p-1 bg-white border border-gray-300 text-[11px]"
+                  placeholder="Fahrtpreis €"
+                  value={newWeek.fahrtpreis}
+                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, fahrtpreis: e.target.value }))}
+                  className="p-1 bg-white border border-gray-300 text-xs"
                   required
                 />
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="Aktion €"
+                  value={newWeek.aktion}
+                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, aktion: e.target.value }))}
+                  className="p-1 bg-white border border-gray-300 text-xs"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="Servicio €"
+                  value={newWeek.serviceFee}
+                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, serviceFee: e.target.value }))}
+                  className="p-1 bg-white border border-gray-300 text-xs"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="Propina €"
+                  value={newWeek.tip}
+                  onChange={(e) => setNewWeek((prev: any) => ({ ...prev, tip: e.target.value }))}
+                  className="p-1 bg-white border border-gray-300 text-xs"
+                />
               </div>
-              <button type="submit" className="w-full bg-red-800 hover:bg-red-900 text-white py-1 font-bold uppercase text-[10px]">
-                Guardar Descuento en BD
+              <button
+                type="submit"
+                className="mt-2 w-full bg-black hover:bg-gray-800 text-white text-xs font-bold py-1.5 uppercase tracking-wider flex items-center justify-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Guardar Semana en BD</span>
               </button>
             </form>
           </div>
 
-          <div className="bg-white border border-gray-300 p-3 flex flex-col justify-between">
-            <div>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2 mb-2">
-                <Receipt className="w-3.5 h-3.5 text-emerald-600" />
-                Ajustes de Liquidación y Desglose de Pago
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div className="bg-white border border-gray-300 p-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center justify-between mb-2">
+                <span className="flex items-center gap-2">
+                  <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
+                  Multas Internas (No visibles como multa en nómina)
+                </span>
+                <span className="text-[10px] font-mono bg-red-100 text-red-800 px-1.5 py-0.5 print:hidden">Uso Interno</span>
               </h3>
 
-              <div className="space-y-2 text-xs">
-                <div>
-                  <label className="block text-gray-600 font-bold mb-0.5">Provisión Vacaciones / Ajuste Mes (€)</label>
+              <div className="print:hidden">
+                {(eData.fines || []).length === 0 ? (
+                  <p className="text-xs text-gray-400 italic py-1">Sin multas internas registradas en la BD.</p>
+                ) : (
+                  <div className="space-y-1.5 mb-3 font-mono text-xs">
+                    {(eData.fines || []).map((f: any) => (
+                      <div key={f.id} className="flex items-center justify-between bg-red-50/60 p-1.5 border border-red-200 text-red-900">
+                        <div>
+                          <div className="font-bold">{f.description}</div>
+                          <div className="text-[10px] text-red-700">AZ: {f.aktenzeichen || '-'} | PIN: {f.pin || '-'}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-red-700">-€{Number(f.amount).toFixed(2)}</span>
+                          <button onClick={() => handleDeleteFine(emp.id, f.id)} className="text-red-400 hover:text-red-800">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form onSubmit={(e) => handleAddFine(emp.id, e)} className="bg-gray-50 p-2.5 border border-gray-200 text-xs space-y-1.5">
+                  <div className="font-bold text-gray-700 text-[10px] uppercase">Registrar Multa Interna en BD</div>
+                  <input
+                    type="text"
+                    placeholder="Descripción de infracción (uso interno)"
+                    value={newFine.description}
+                    onChange={(e) => setNewFine((prev: any) => ({ ...prev, description: e.target.value }))}
+                    className="w-full p-1 bg-white border border-gray-300 text-xs"
+                    required
+                  />
+                  <div className="grid grid-cols-3 gap-1.5 font-mono">
+                    <input
+                      type="text"
+                      placeholder="Aktenzeichen"
+                      value={newFine.aktenzeichen}
+                      onChange={(e) => setNewFine((prev: any) => ({ ...prev, aktenzeichen: e.target.value }))}
+                      className="p-1 bg-white border border-gray-300 text-[11px]"
+                    />
+                    <input
+                      type="text"
+                      placeholder="PIN"
+                      value={newFine.pin}
+                      onChange={(e) => setNewFine((prev: any) => ({ ...prev, pin: e.target.value }))}
+                      className="p-1 bg-white border border-gray-300 text-[11px]"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="Monto €"
+                      value={newFine.amount}
+                      onChange={(e) => setNewFine((prev: any) => ({ ...prev, amount: e.target.value }))}
+                      className="p-1 bg-white border border-gray-300 text-[11px]"
+                      required
+                    />
+                  </div>
+                  <button type="submit" className="w-full bg-red-800 hover:bg-red-900 text-white py-1 font-bold uppercase text-[10px]">
+                    Guardar Multa Interna en BD
+                  </button>
+                </form>
+              </div>
+
+              <div className="hidden print:block text-xs font-mono text-gray-700 bg-gray-50 p-2 border border-gray-200">
+                Ajuste de cálculo aplicado automáticamente según registro interno del sistema.
+              </div>
+            </div>
+
+            <div className="bg-white border border-gray-300 p-3 flex flex-col justify-between">
+              <div className="space-y-2.5 text-xs">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
+                  <Receipt className="w-3.5 h-3.5 text-emerald-600" />
+                  Vacaciones, Suplemento Nocturno y Adelantos
+                </h3>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-gray-600 font-bold mb-0.5 flex items-center gap-1">
+                      <Palmtree className="w-3 h-3 text-emerald-700" />
+                      <span>Código Vacaciones</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={vacationCode}
+                      onChange={(e) => updateEmployeeEarningsConfig(emp.id, { vacationCode: e.target.value })}
+                      className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black print:bg-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-600 font-bold mb-0.5">Importe Vacaciones (€)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={vacationAmount}
+                      onChange={(e) => updateEmployeeEarningsConfig(emp.id, { vacationAmount: Number(e.target.value), vacationProvision: Number(e.target.value) })}
+                      className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black print:bg-transparent"
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 p-2 border border-gray-200 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-gray-700 font-bold flex items-center gap-1">
+                      <Moon className="w-3.5 h-3.5 text-indigo-700" />
+                      <span>Suplemento Nocturno (€ manual)</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold cursor-pointer print:hidden">
+                      <input
+                        type="checkbox"
+                        checked={nightBonusEnabled}
+                        onChange={(e) => updateEmployeeEarningsConfig(emp.id, { includeNightBonusInPayroll: e.target.checked })}
+                        className="accent-black"
+                      />
+                      <span>Reflejar en nómina</span>
+                    </label>
+                  </div>
                   <input
                     type="number"
                     step="0.01"
-                    value={eData.vacationProvision || 0}
-                    onChange={(e) => updateEmployeeEarningsConfig(emp.id, { vacationProvision: Number(e.target.value) })}
-                    className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black focus:outline-none focus:border-black print:bg-transparent"
+                    value={nightBonusValue}
+                    onChange={(e) => updateEmployeeEarningsConfig(emp.id, { nightBonusAmount: Number(e.target.value) })}
+                    className="w-full bg-white p-1.5 border border-gray-300 font-mono font-bold text-black print:bg-transparent"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-gray-600 font-bold mb-0.5">Monto Pagado "En Mano" (Efectivo €)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={eData.cashPaidInHand || 0}
-                    onChange={(e) => updateEmployeeEarningsConfig(emp.id, { cashPaidInHand: Number(e.target.value) })}
-                    className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black focus:outline-none focus:border-black print:bg-transparent"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-gray-600 font-bold mb-0.5 flex items-center gap-1">
+                      <Banknote className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Adelanto (Siguiente Nómina €)</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={advancesValue}
+                      onChange={(e) => updateEmployeeEarningsConfig(emp.id, { advancesAmount: Number(e.target.value) })}
+                      className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black print:bg-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-600 font-bold mb-0.5">En Mano Registrado (€)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={eData.cashPaidInHand || 0}
+                      onChange={(e) => updateEmployeeEarningsConfig(emp.id, { cashPaidInHand: Number(e.target.value) })}
+                      className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black print:bg-transparent"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Base + Propina en Nómina:</span>
+                  <span>€{basePlusTip.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-emerald-300">
+                  <span>Vacaciones ({vacationCode}):</span>
+                  <span>+€{vacationAmount.toFixed(2)}</span>
+                </div>
+                {nightBonusEnabled && (
+                  <div className="flex justify-between text-indigo-300">
+                    <span>Suplemento Nocturno (Nómina):</span>
+                    <span>+€{includedNightBonus.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-red-400">
+                  <span>Adelantos / Cálculo Interno:</span>
+                  <span>-€{(advancesValue + Number(summary.totalFines || 0)).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between font-extrabold text-xs border-t border-gray-700 pt-1 text-emerald-400">
+                  <span>LÍQUIDO CALCULADO:</span>
+                  <span>€{Number(summary.totalNetEarnings || rawPayrollTotal).toFixed(2)}</span>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1">
-              <div className="flex justify-between">
-                <span className="text-gray-400">Total Ganado Conductor:</span>
-                <span>€{summary.totalGrossDriverEarnings.toFixed(2)}</span>
+          <div className="bg-black text-white p-4 border border-black flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 block mb-0.5">
+                Resumen Final de Liquidación (Nómina / Transferencia)
+              </span>
+              <div className="text-2xl font-extrabold font-mono tracking-tight text-white">
+                €{cappedPayrollTransfer.toFixed(2)}
               </div>
-              <div className="flex justify-between text-red-400">
-                <span>Deducciones (Multas + Vac.):</span>
-                <span>-€{summary.totalDeductions.toFixed(2)}</span>
+              <p className="text-[11px] text-gray-300 font-mono">
+                Incluye base/bruto + propina{nightBonusEnabled ? ' + nocturno' : ''} + vacaciones ({vacationCode}) − adelantos, respetando límite.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3 text-xs font-mono border-t md:border-t-0 md:border-l border-gray-800 pt-3 md:pt-0 md:pl-4">
+              <div className="bg-gray-900 px-3 py-1.5 border border-gray-800">
+                <span className="text-gray-400 block text-[9px]">PAGADO EN MANO / METÁLICO</span>
+                <strong className="text-white text-sm">€{finalCashInHand.toFixed(2)}</strong>
               </div>
-              <div className="flex justify-between font-extrabold text-xs border-t border-gray-700 pt-1 text-emerald-400">
-                <span>LÍQUIDO A RECIBIR:</span>
-                <span>€{summary.totalNetEarnings.toFixed(2)}</span>
+              <div className="bg-gray-900 px-3 py-1.5 border border-gray-800">
+                <span className="text-gray-400 block text-[9px]">ADELANTOS DESCONTADOS</span>
+                <strong className="text-amber-300 text-sm">€{advancesValue.toFixed(2)}</strong>
               </div>
             </div>
           </div>
-        </div>
-
-        <div className="bg-black text-white p-4 border border-black flex flex-col md:flex-row justify-between items-center gap-4">
-          <div>
-            <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 block mb-0.5">
-              Resumen Final de Liquidación
-            </span>
-            <div className="text-2xl font-extrabold font-mono tracking-tight text-white">
-              €{summary.bankTransferAmount.toFixed(2)}
-            </div>
-            <p className="text-[11px] text-gray-300 font-mono">
-              Monto neto final a transferir por cuenta bancaria (Nómina).
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3 text-xs font-mono border-t md:border-t-0 md:border-l border-gray-800 pt-3 md:pt-0 md:pl-4">
-            <div className="bg-gray-900 px-3 py-1.5 border border-gray-800">
-              <span className="text-gray-400 block text-[9px]">PAGADO EN MANO</span>
-              <strong className="text-white text-sm">€{summary.cashPaid.toFixed(2)}</strong>
-            </div>
-            <div className="bg-gray-900 px-3 py-1.5 border border-gray-800">
-              <span className="text-gray-400 block text-[9px]">TOTAL DESCUENTOS</span>
-              <strong className="text-red-400 text-sm">€{summary.totalDeductions.toFixed(2)}</strong>
-            </div>
-          </div>
-        </div>
 
           <div className="grid grid-cols-2 gap-12 text-center">
             <div>
               <div className="border-b border-black mb-1 h-10"></div>
               <p className="font-bold">Firma del Empleador</p>
-              <p className="text-[10px] text-gray-500">{selectedEmployer.name}</p>
+              <p className="text-[10px] text-gray-500">{selectedEmployer?.name}</p>
             </div>
             <div>
               <div className="border-b border-black mb-1 h-10"></div>
@@ -424,7 +540,7 @@ export default function EarningsModal({
               <p className="text-[10px] text-gray-500">{emp.lastName}, {emp.firstName}</p>
             </div>
           </div>
-      </div>
+        </div>
       </div>
     </div>
   );
