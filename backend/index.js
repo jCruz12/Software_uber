@@ -24,6 +24,24 @@ app.use(cors({
 
 app.use(express.json());
 
+function extractTaxAndSocialFromText(rawText = '') {
+  const text = String(rawText || '');
+
+  const persNrMatch = text.match(/Pers\.-Nr\.?\s*[:\-]?\s*([A-Za-z0-9\-]+)/i);
+  const svMatch = text.match(/SV-Nummer\s*[:\-]?\s*([0-9]{2}[0-9]{6}[A-Za-z0-9]{4})/i);
+  const stMatch = text.match(/Steuer\s*ID\s*Nr\.?\s*[:\-]?\s*([0-9]{11})/i);
+  const ibanMatch = text.match(/IBAN\s*[:\-]?\s*([A-Z]{2}[0-9]{2}(?:\s?[A-Z0-9]{2,4}){3,8})/i);
+  const kasseMatch = text.match(/Kasse\s+([A-Za-z0-9ÄÖÜäöüß\- ]{2,30}?)(?:\s+St\.Kl\.|\s+Aktivrente|\n|$)/i);
+
+  return {
+    persNr: persNrMatch ? persNrMatch[1].trim() : null,
+    svNummer: svMatch ? svMatch[1].replace(/\s+/g, '').trim() : null,
+    stNummer: stMatch ? stMatch[1].replace(/\s+/g, '').trim() : null,
+    iban: ibanMatch ? ibanMatch[1].replace(/\s+/g, ' ').trim() : null,
+    krankenkasse: kasseMatch ? kasseMatch[1].trim() : null
+  };
+}
+
 app.get('/api/employees', async (req, res) => {
   try {
     const employees = await prisma.employee.findMany({
@@ -40,18 +58,23 @@ app.post('/api/employees', async (req, res) => {
     const data = req.body;
     const newEmployee = await prisma.employee.create({
       data: {
+        persNr: data.persNr || null,
         lastName: data.lastName,
         firstName: data.firstName,
         status: data.status || 'Activo',
         contractType: data.contractType || 'Minijob',
         startDate: data.startDate ? new Date(data.startDate) : null,
+        contractUntil: data.contractUntil ? new Date(data.contractUntil) : null,
         birthDate: data.birthDate ? new Date(data.birthDate) : null,
-        krankenkasse: data.krankenkasse,
-        stNummer: data.stNummer,
-        svNummer: data.svNummer,
-        address: data.address,
-        zipCode: data.zipCode,
-        city: data.city
+        krankenkasse: data.krankenkasse || null,
+        marginalEmp: data.marginalEmp || '-',
+        stNummer: data.stNummer || null,
+        svNummer: data.svNummer || null,
+        iban: data.iban || null,
+        address: data.address || null,
+        zipCode: data.zipCode || null,
+        city: data.city || null,
+        employerId: data.employerId || null
       }
     });
     res.status(201).json(newEmployee);
@@ -77,12 +100,27 @@ app.patch('/api/employees/:id/status', async (req, res) => {
 app.get('/api/employees/:id/earnings', async (req, res) => {
   try {
     const { id } = req.params;
+    const employee = await prisma.employee.findUnique({ where: { id } });
+    if (!employee) {
+      return res.status(404).json({ error: 'Empleado no encontrado' });
+    }
+
+    const defaultContractType = employee.contractType === '1/2 Tiempo' || employee.contractType === 'Teilzeit'
+      ? 'Teilzeit'
+      : 'Minijob';
+    const defaultMinijobLimit = defaultContractType === 'Minijob' ? 603 : 0;
+
     let config = await prisma.employeeEarningsConfig.findUnique({ where: { employeeId: id } });
     if (!config) {
       config = await prisma.employeeEarningsConfig.create({
-        data: { employeeId: id }
+        data: {
+          employeeId: id,
+          contractType: defaultContractType,
+          minijobLimit: defaultMinijobLimit
+        }
       });
     }
+
     const weeks = await prisma.employeeWeek.findMany({
       where: { employeeId: id },
       orderBy: { createdAt: 'asc' }
@@ -101,12 +139,41 @@ app.get('/api/employees/:id/earnings', async (req, res) => {
 app.put('/api/employees/:id/earnings/config', async (req, res) => {
   try {
     const { id } = req.params;
-    const { contractType, contractHours, hourlyRate, commissionRate, vacationProvision, cashPaidInHand } = req.body;
+    const {
+      contractType,
+      contractHours,
+      hourlyRate,
+      commissionRate,
+      minijobLimit,
+      vacationCode,
+      vacationAmount,
+      vacationProvision,
+      nightBonusAmount,
+      includeNightBonusInPayroll,
+      advancesAmount,
+      cashPaidInHand
+    } = req.body;
+
+    const resolvedVacation = Number(vacationAmount ?? vacationProvision) || 0;
+    const payload = {
+      contractType: contractType || 'Minijob',
+      contractHours: parseFloat(contractHours) || 0,
+      hourlyRate: parseFloat(hourlyRate) || 0,
+      commissionRate: parseFloat(commissionRate) ?? 40,
+      minijobLimit: parseFloat(minijobLimit) || 0,
+      vacationCode: vacationCode || 'URL-01',
+      vacationAmount: resolvedVacation,
+      vacationProvision: resolvedVacation,
+      nightBonusAmount: parseFloat(nightBonusAmount) || 0,
+      includeNightBonusInPayroll: Boolean(includeNightBonusInPayroll),
+      advancesAmount: parseFloat(advancesAmount) || 0,
+      cashPaidInHand: parseFloat(cashPaidInHand) || 0
+    };
 
     const updated = await prisma.employeeEarningsConfig.upsert({
       where: { employeeId: id },
-      update: { contractType, contractHours, hourlyRate, commissionRate, vacationProvision, cashPaidInHand },
-      create: { employeeId: id, contractType, contractHours, hourlyRate, commissionRate, vacationProvision, cashPaidInHand }
+      update: payload,
+      create: { employeeId: id, ...payload }
     });
 
     res.json(updated);
@@ -122,21 +189,56 @@ app.put('/api/employees/:id', async (req, res) => {
     const updatedEmployee = await prisma.employee.update({
       where: { id },
       data: {
+        persNr: data.persNr !== undefined ? data.persNr : undefined,
         lastName: data.lastName,
         firstName: data.firstName,
         status: data.status,
         contractType: data.contractType,
         startDate: data.startDate ? new Date(data.startDate) : null,
+        contractUntil: data.contractUntil ? new Date(data.contractUntil) : undefined,
         birthDate: data.birthDate ? new Date(data.birthDate) : null,
         krankenkasse: data.krankenkasse,
+        marginalEmp: data.marginalEmp !== undefined ? data.marginalEmp : undefined,
         stNummer: data.stNummer,
         svNummer: data.svNummer,
+        iban: data.iban !== undefined ? data.iban : undefined,
         address: data.address,
         zipCode: data.zipCode,
         city: data.city
       }
     });
     res.json(updatedEmployee);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/employees/:id/extract-payroll', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { rawText, extracted } = req.body;
+
+    const current = await prisma.employee.findUnique({ where: { id } });
+    if (!current) {
+      return res.status(404).json({ error: 'Empleado no encontrado' });
+    }
+
+    const parsed = extracted && typeof extracted === 'object'
+      ? extracted
+      : extractTaxAndSocialFromText(rawText);
+
+    const updated = await prisma.employee.update({
+      where: { id },
+      data: {
+        persNr: parsed.persNr || current.persNr,
+        stNummer: parsed.stNummer || current.stNummer,
+        svNummer: parsed.svNummer || current.svNummer,
+        krankenkasse: parsed.krankenkasse || current.krankenkasse,
+        iban: parsed.iban || current.iban
+      }
+    });
+
+    res.json({ extracted: parsed, employee: updated });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
