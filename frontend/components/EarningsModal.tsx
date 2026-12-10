@@ -159,7 +159,7 @@ export default function EarningsModal({
           <X className="w-6 h-6" />
         </button>
 
-        <div id="payroll-document" className="space-y-4 print:p-0 print:m-0 print:space-y-1.5 print:text-[9px] print:leading-[1.2]">
+        <div id="payroll-document" className="space-y-4 bg-white text-black print:space-y-1.5 print:text-[9px] print:leading-tight">
 
           <div className="border-b border-gray-300 pb-3 mb-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 print:hidden">
@@ -683,12 +683,12 @@ export default function EarningsModal({
 
           <div className="grid grid-cols-2 gap-12 text-center print:mt-2 print:gap-6 print:break-inside-avoid">
             <div>
-              <div className="border-b border-black mb-1 h-10"></div>
+              <div className="border-b border-black mb-1 h-10 print:h-6"></div>
               <p className="font-bold">Firma del Empleador</p>
               <p className="text-[10px] text-gray-500">{selectedEmployer?.name}</p>
             </div>
             <div>
-              <div className="border-b border-black mb-1 h-10"></div>
+              <div className="border-b border-black mb-1 h-10 print:h-6"></div>
               <p className="font-bold">Firma del Conductor / Empleado</p>
               <p className="text-[10px] text-gray-500">{emp.lastName}, {emp.firstName}</p>
             </div>
