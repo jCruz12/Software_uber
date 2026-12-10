@@ -51,12 +51,15 @@ export default function EarningsModal({
   const vacationAmount = Number(eData.vacationAmount ?? eData.vacationProvision ?? summary.vacationAmount ?? 0);
   const basePlusTip = Number(summary.payrollBaseAndTip ?? (summary.totalDriverCommission + summary.totalTips));
   const includedNightBonus = nightBonusEnabled ? nightBonusValue : 0;
-  const rawPayrollTotal = Math.max(0, basePlusTip - vacationAmount + includedNightBonus - advancesValue);
+
+  const totalNetToSettle = Number(
+    summary.totalNetEarnings ??
+    Math.max(0, basePlusTip - vacationAmount + includedNightBonus - advancesValue - Number(summary.totalFines || 0))
+  );
   const cappedPayrollTransfer = payrollLimit > 0
-    ? Math.min(rawPayrollTotal, payrollLimit)
-    : rawPayrollTotal;
-  const overflowCash = Math.max(0, rawPayrollTotal - cappedPayrollTransfer);
-  const finalCashInHand = Number((summary.cashPaid || 0) + overflowCash);
+    ? Math.min(totalNetToSettle, payrollLimit)
+    : totalNetToSettle;
+  const finalCashInHand = Math.max(0, totalNetToSettle - cappedPayrollTransfer);
 
   const [payrollExtractText, setPayrollExtractText] = useState('');
   const [extractStatus, setExtractStatus] = useState<string>('');
@@ -328,7 +331,7 @@ export default function EarningsModal({
                       <td className="p-1.5 border border-gray-200 text-gray-600">{w.dateRange}</td>
                       <td className="p-1.5 border border-gray-200">€{Number(w.fahrtpreis).toFixed(2)}</td>
                       <td className="p-1.5 border border-gray-200 text-emerald-700">€{Number(w.aktion).toFixed(2)}</td>
-                      <td className="p-1.5 border border-gray-200 text-red-600">-€{Number(w.serviceFee).toFixed(2)}</td>
+                      <td className="p-1.5 border border-gray-200 text-emerald-700">€{Number(w.serviceFee).toFixed(2)}</td>
                       <td className="p-1.5 border border-gray-200 font-bold bg-gray-50">€{Number(w.tripNetTotal).toFixed(2)}</td>
                       <td className="p-1.5 border border-gray-200 font-bold text-emerald-800 bg-emerald-50/50">
                         €{Number(w.driverShare).toFixed(2)}
@@ -355,7 +358,7 @@ export default function EarningsModal({
                     <td colSpan={2} className="p-1.5 border border-gray-300 text-right uppercase text-[10px]">Totales Mes:</td>
                     <td className="p-1.5 border border-gray-300">€{summary.totalFahrtpreis.toFixed(2)}</td>
                     <td className="p-1.5 border border-gray-300 text-emerald-800">€{summary.totalAktion.toFixed(2)}</td>
-                    <td className="p-1.5 border border-gray-300 text-red-600">-€{summary.totalServiceFee.toFixed(2)}</td>
+                    <td className="p-1.5 border border-gray-300 text-emerald-800">€{summary.totalServiceFee.toFixed(2)}</td>
                     <td className="p-1.5 border border-gray-300 bg-gray-200">€{summary.gesamtBruttoTrips.toFixed(2)}</td>
                     <td className="p-1.5 border border-gray-300 bg-emerald-100 text-emerald-900">€{summary.totalDriverCommission.toFixed(2)}</td>
                     <td className="p-1.5 border border-gray-300">€{summary.totalTips.toFixed(2)}</td>
@@ -620,7 +623,7 @@ export default function EarningsModal({
 
               <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1">
                 <div className="flex justify-between">
-                  <span className="text-gray-400">Base + Propina en Nómina:</span>
+                  <span className="text-gray-400">Base + Propina:</span>
                   <span>€{basePlusTip.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-red-400">
@@ -629,7 +632,7 @@ export default function EarningsModal({
                 </div>
                 {nightBonusEnabled && (
                   <div className="flex justify-between text-indigo-300">
-                    <span>Suplemento Nocturno (Nómina):</span>
+                    <span>Suplemento Nocturno:</span>
                     <span>+€{includedNightBonus.toFixed(2)}</span>
                   </div>
                 )}
@@ -639,7 +642,15 @@ export default function EarningsModal({
                 </div>
                 <div className="flex justify-between font-extrabold text-xs border-t border-gray-700 pt-1 text-emerald-400">
                   <span>LÍQUIDO CALCULADO:</span>
-                  <span>€{Number(summary.totalNetEarnings || rawPayrollTotal).toFixed(2)}</span>
+                  <span>€{totalNetToSettle.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-white">
+                  <span>A Nómina (Tope):</span>
+                  <span>€{cappedPayrollTransfer.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-amber-300">
+                  <span>Pagado en Mano / Metálico:</span>
+                  <span>€{finalCashInHand.toFixed(2)}</span>
                 </div>
               </div>
             </div>

@@ -229,7 +229,8 @@ export default function App() {
       const serviceFee = Number(w.serviceFee) || 0;
       const tip = Number(w.tip) || 0;
 
-      const tripNetTotal = fahrtpreis + aktion - serviceFee;
+      // Comisión Serv. es positivo y se SUMA igual que en el Excel (=SUM(D:F))
+      const tripNetTotal = fahrtpreis + aktion + serviceFee;
       const driverShare = tripNetTotal * (commissionRate / 100);
       const weekTotal = driverShare + tip;
 
@@ -241,7 +242,7 @@ export default function App() {
     const totalServiceFee = calculatedWeeks.reduce((acc: number, w: any) => acc + (Number(w.serviceFee) || 0), 0);
     const totalTips = calculatedWeeks.reduce((acc: number, w: any) => acc + (Number(w.tip) || 0), 0);
 
-    const gesamtBruttoTrips = totalFahrtpreis + totalAktion - totalServiceFee;
+    const gesamtBruttoTrips = totalFahrtpreis + totalAktion + totalServiceFee;
     const totalDriverCommission = gesamtBruttoTrips * (commissionRate / 100);
     const totalGrossDriverEarnings = totalDriverCommission + totalTips;
 
@@ -253,22 +254,18 @@ export default function App() {
     const includedNightBonus = data.includeNightBonusInPayroll ? nightBonusAmount : 0;
     const advancesAmount = Number(data.advancesAmount) || 0;
 
-    // Primero bruto/comisión + propina, se resta provisión de vacaciones (código aparte), se suma nocturno si aplica, y se restan adelantos
+    // Líquido calculado del conductor (descontando vacaciones, multas internas y adelantos)
     const payrollBaseAndTip = totalDriverCommission + totalTips;
-    const rawPayrollTotal = Math.max(0, payrollBaseAndTip - vacationAmount + includedNightBonus - advancesAmount);
+    const totalDeductions = vacationAmount + totalFines + advancesAmount;
+    const totalNetEarnings = Math.max(0, payrollBaseAndTip + includedNightBonus - totalDeductions);
 
-    // Si hay un tope configurado (> 0), aplica tanto para Minijob como para Teilzeit
+    // Reparto sobre el líquido calculado: hasta el tope va a nómina, el excedente exacto va a en mano
     const payrollLimit = Number(data.minijobLimit) || 0;
     const bankTransferAmount = payrollLimit > 0
-      ? Math.min(rawPayrollTotal, payrollLimit)
-      : rawPayrollTotal;
+      ? Math.min(totalNetEarnings, payrollLimit)
+      : totalNetEarnings;
 
-    const overflowCash = Math.max(0, rawPayrollTotal - bankTransferAmount);
-    const cashPaid = (Number(data.cashPaidInHand) || 0) + overflowCash;
-
-    // Cálculo interno total incluyendo provisión de vacaciones, multas internas y adelantos
-    const totalDeductions = vacationAmount + totalFines + advancesAmount;
-    const totalNetEarnings = Math.max(0, totalGrossDriverEarnings + includedNightBonus - totalDeductions);
+    const cashPaid = Math.max(0, totalNetEarnings - bankTransferAmount);
 
     return {
       calculatedWeeks,
