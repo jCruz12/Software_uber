@@ -37,6 +37,7 @@ export default function EarningsModal({
     bankTransferAmount: 0,
     cashPaid: 0,
     monthlyContractBasePay: 0,
+    healthInsuranceAmount: 0,
     advancesAmount: 0,
     vacationAmount: 0,
     nightBonusAmount: 0,
@@ -46,6 +47,7 @@ export default function EarningsModal({
   const payrollLimit = Number(eData.minijobLimit ?? (emp.contractType === 'Minijob' ? 603 : 0));
   const nightBonusEnabled = Boolean(eData.includeNightBonusInPayroll);
   const nightBonusValue = Number(eData.nightBonusAmount || 0);
+  const healthInsuranceValue = Number(eData.healthInsuranceAmount ?? summary.healthInsuranceAmount ?? 0);
   const advancesValue = Number(eData.advancesAmount ?? summary.advancesAmount ?? 0);
   const vacationCode = eData.vacationCode || 'URL-01';
   const vacationAmount = Number(eData.vacationAmount ?? eData.vacationProvision ?? summary.vacationAmount ?? 0);
@@ -54,12 +56,14 @@ export default function EarningsModal({
 
   const totalNetToSettle = Number(
     summary.totalNetEarnings ??
-    Math.max(0, basePlusTip - vacationAmount + includedNightBonus - advancesValue - Number(summary.totalFines || 0))
+    Math.max(0, basePlusTip + includedNightBonus - vacationAmount - healthInsuranceValue - advancesValue - Number(summary.totalFines || 0))
   );
   const cappedPayrollTransfer = payrollLimit > 0
     ? Math.min(totalNetToSettle, payrollLimit)
     : totalNetToSettle;
-  const finalCashInHand = Math.max(0, totalNetToSettle - cappedPayrollTransfer);
+  const finalCashInHand = Number(
+    summary.cashPaid ?? Math.max(0, totalNetToSettle - cappedPayrollTransfer - Number(summary.totalTips || 0))
+  );
 
   const [payrollExtractText, setPayrollExtractText] = useState('');
   const [extractStatus, setExtractStatus] = useState<string>('');
@@ -292,7 +296,7 @@ export default function EarningsModal({
 
             {payrollLimit > 0 && (
               <div className="mt-2 p-2 bg-amber-50 border-l-4 border-amber-500 text-[11px] font-mono text-amber-950 print:hidden">
-                Límite en nómina/transferencia configurado en <strong>€{payrollLimit.toFixed(2)}</strong>. El excedente pasa automáticamente a <strong>En mano / Metálico</strong>.
+                Límite en nómina/transferencia configurado en <strong>€{payrollLimit.toFixed(2)}</strong>. El excedente (restando tope y propina) pasa automáticamente a <strong>En mano / Metálico</strong>.
               </div>
             )}
           </div>
@@ -592,6 +596,16 @@ export default function EarningsModal({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
+                    <label className="block text-gray-600 font-bold mb-0.5">Seguro Médico (€ a descontar)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={healthInsuranceValue}
+                      onChange={(e) => updateEmployeeEarningsConfig(emp.id, { healthInsuranceAmount: Number(e.target.value) })}
+                      className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black print:bg-transparent"
+                    />
+                  </div>
+                  <div>
                     <label className="text-gray-600 font-bold mb-0.5 flex items-center gap-1">
                       <Banknote className="w-3.5 h-3.5 text-amber-700" />
                       <span>Adelanto (Siguiente Nómina €)</span>
@@ -601,16 +615,6 @@ export default function EarningsModal({
                       step="0.01"
                       value={advancesValue}
                       onChange={(e) => updateEmployeeEarningsConfig(emp.id, { advancesAmount: Number(e.target.value) })}
-                      className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black print:bg-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-gray-600 font-bold mb-0.5">En Mano Registrado (€)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={eData.cashPaidInHand || 0}
-                      onChange={(e) => updateEmployeeEarningsConfig(emp.id, { cashPaidInHand: Number(e.target.value) })}
                       className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black print:bg-transparent"
                     />
                   </div>
@@ -632,6 +636,10 @@ export default function EarningsModal({
                     <span>+€{includedNightBonus.toFixed(2)}</span>
                   </div>
                 )}
+                <div className="flex justify-between text-red-400">
+                  <span>Seguro Médico:</span>
+                  <span>-€{healthInsuranceValue.toFixed(2)}</span>
+                </div>
                 <div className="flex justify-between text-red-400">
                   <span>Adelantos / Cálculo Interno:</span>
                   <span>-€{(advancesValue + Number(summary.totalFines || 0)).toFixed(2)}</span>
@@ -661,7 +669,7 @@ export default function EarningsModal({
                 €{cappedPayrollTransfer.toFixed(2)}
               </div>
               <p className="text-[11px] text-gray-300 font-mono print:text-[8px]">
-                Incluye base/bruto + propina{nightBonusEnabled ? ' + nocturno' : ''} − vacaciones ({vacationCode}) − adelantos, respetando límite.
+                Incluye base/bruto + propina{nightBonusEnabled ? ' + nocturno' : ''} − vacaciones ({vacationCode}) − seguro médico − adelantos, respetando límite.
               </p>
             </div>
 

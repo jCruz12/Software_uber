@@ -11,7 +11,11 @@ import EmployeeFormModal from '@/components/EmployeeFormModal';
 import { Users, Calculator, Plus, ChevronRight } from 'lucide-react';
 import ContractGeneratorModal from '@/components/ContractGeneratorModal';
 
-const EMPLOYERS = [  { id: '1', name: 'Luis Jorge Gama Maldonado', address: 'Jahnstr. 20, 68535 – Edingen Neckarhausen' },  { id: '2', name: 'YottaHWattH RNK', address: 'Jahnstr. 20, 68535 – Edingen Neckarhausen' },  { id: '3', name: 'YottaHWattH HD2', address: 'Wangerowstraße 14, 69115 Heidelberg' },];
+const EMPLOYERS = [
+  { id: '1', name: 'Luis Jorge Gama Maldonado', address: 'Jahnstr. 20, 68535 – Edingen Neckarhausen' },
+  { id: '2', name: 'YottaHWattH RNK', address: 'Jahnstr. 20, 68535 – Edingen Neckarhausen' },
+  { id: '3', name: 'YottaHWattH HD2', address: 'Wangerowstraße 14, 69115 Heidelberg' },
+];
 
 const API_URL = 'https://software-uber.onrender.com';
 
@@ -108,6 +112,7 @@ export default function App() {
           vacationProvision: data.config?.vacationProvision ?? data.config?.vacationAmount ?? 0,
           nightBonusAmount: data.config?.nightBonusAmount ?? 0,
           includeNightBonusInPayroll: Boolean(data.config?.includeNightBonusInPayroll),
+          healthInsuranceAmount: data.config?.healthInsuranceAmount ?? 0,
           advancesAmount: data.config?.advancesAmount ?? 0,
           cashPaidInHand: data.config?.cashPaidInHand ?? 0,
           weeks: data.weeks || [],
@@ -178,6 +183,7 @@ export default function App() {
       vacationProvision: 0,
       nightBonusAmount: 0,
       includeNightBonusInPayroll: false,
+      healthInsuranceAmount: 0,
       advancesAmount: 0,
       weeks: [],
       fines: [],
@@ -206,6 +212,7 @@ export default function App() {
           vacationProvision: Number(merged.vacationAmount ?? merged.vacationProvision) || 0,
           nightBonusAmount: Number(merged.nightBonusAmount) || 0,
           includeNightBonusInPayroll: Boolean(merged.includeNightBonusInPayroll),
+          healthInsuranceAmount: Number(merged.healthInsuranceAmount) || 0,
           advancesAmount: Number(merged.advancesAmount) || 0,
           cashPaidInHand: Number(merged.cashPaidInHand) || 0
         })
@@ -247,18 +254,23 @@ export default function App() {
     const vacationAmount = Number(data.vacationAmount ?? data.vacationProvision) || 0;
     const nightBonusAmount = Number(data.nightBonusAmount) || 0;
     const includedNightBonus = data.includeNightBonusInPayroll ? nightBonusAmount : 0;
+    const healthInsuranceAmount = Number(data.healthInsuranceAmount) || 0;
     const advancesAmount = Number(data.advancesAmount) || 0;
 
     const payrollBaseAndTip = totalDriverCommission + totalTips;
-    const totalDeductions = vacationAmount + totalFines + advancesAmount;
+    const totalDeductions = vacationAmount + totalFines + healthInsuranceAmount + advancesAmount;
     const totalNetEarnings = Math.max(0, payrollBaseAndTip + includedNightBonus - totalDeductions);
 
     const payrollLimit = Number(data.minijobLimit) || 0;
+    const grossForPayroll = Math.max(0, payrollBaseAndTip + includedNightBonus - vacationAmount - totalFines);
     const bankTransferAmount = payrollLimit > 0
-      ? Math.min(totalNetEarnings, payrollLimit)
-      : totalNetEarnings;
+      ? Math.min(grossForPayroll, payrollLimit)
+      : grossForPayroll;
 
-    const cashPaid = Math.max(0, totalNetEarnings - bankTransferAmount);
+    const cashPaid = Math.max(0, totalNetEarnings - bankTransferAmount - totalTips);
+
+    const netAfterInsuranceAndAdvances = Math.max(0, bankTransferAmount - healthInsuranceAmount - advancesAmount);
+    const transferWithTip = netAfterInsuranceAndAdvances + totalTips;
 
     return {
       calculatedWeeks,
@@ -274,10 +286,13 @@ export default function App() {
       vacationAmount,
       nightBonusAmount,
       includedNightBonus,
+      healthInsuranceAmount,
       advancesAmount,
       payrollBaseAndTip,
       totalDeductions,
       totalNetEarnings,
+      netAfterInsuranceAndAdvances,
+      transferWithTip,
       cashPaid,
       bankTransferAmount
     };
