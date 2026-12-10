@@ -150,7 +150,7 @@ export default function EarningsModal({
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 print:static print:block print:bg-white print:p-0 print:m-0">
-      <div className="bg-white text-black w-full max-w-5xl p-4 sm:p-8 border border-gray-400 shadow-2xl relative max-h-[95vh] overflow-y-auto print:max-h-none print:overflow-visible print:shadow-none print:border-0 print:p-2 print:w-full print:max-w-none">
+      <div className="bg-white text-black w-full max-w-5xl p-4 sm:p-8 border border-gray-400 shadow-2xl relative max-h-[95vh] overflow-y-auto print:max-h-none print:overflow-visible print:shadow-none print:border-0 print:p-0 print:w-full print:max-w-none">
 
         <button
           onClick={() => setEarningsModalEmp(null)}
@@ -159,7 +159,7 @@ export default function EarningsModal({
           <X className="w-6 h-6" />
         </button>
 
-        <div id="payroll-document" className="space-y-4 print:p-0 print:space-y-3">
+        <div id="payroll-document" className="space-y-4 print:p-0 print:space-y-2 print:text-[10px] print:leading-tight">
 
           <div className="border-b border-gray-300 pb-3 mb-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 print:hidden">
@@ -181,7 +181,7 @@ export default function EarningsModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 bg-gray-50 p-3 border border-gray-200 print:bg-white print:border-0 print:p-0">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 bg-gray-50 p-3 border border-gray-200 print:grid-cols-2 print:gap-3 print:mt-1 print:p-2 print:bg-white print:border print:border-gray-300">
               <div>
                 <h2 className="text-xl font-extrabold tracking-tight text-black">{emp.lastName}, {emp.firstName}</h2>
                 <p className="text-[11px] text-gray-600 font-mono mt-0.5">
@@ -297,7 +297,7 @@ export default function EarningsModal({
             )}
           </div>
 
-          <div className="mb-4 bg-white border border-gray-300 p-3">
+          <div className="mb-4 bg-white border border-gray-300 p-3 print:mb-2 print:p-2 print:border-gray-300">
             <div className="flex justify-between items-center mb-2">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
                 <Calendar className="w-3.5 h-3.5 text-black" />
@@ -309,7 +309,7 @@ export default function EarningsModal({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-center text-[11px] font-mono border-collapse border border-gray-300">
+              <table className="w-full text-center text-[11px] font-mono border-collapse border border-gray-300 print:text-[9.5px]">
                 <thead className="bg-black text-white uppercase text-[10px] tracking-wider">
                   <tr>
                     <th className="p-1.5 border border-gray-800">KW</th>
@@ -621,7 +621,7 @@ export default function EarningsModal({
                 </div>
               </div>
 
-              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1 print:mt-0 print:bg-gray-900 print:text-white print:[-webkit-print-color-adjust:exact]">
+              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1 print:mt-0 print:p-2 print:text-[10px] print:break-inside-avoid print:bg-gray-900 print:text-white print:[-webkit-print-color-adjust:exact]">
                 <div className="flex justify-between">
                   <span className="text-gray-400">Base + Propina:</span>
                   <span>€{basePlusTip.toFixed(2)}</span>
@@ -656,7 +656,7 @@ export default function EarningsModal({
             </div>
           </div>
 
-          <div className="bg-black text-white p-4 border border-black flex flex-col md:flex-row justify-between items-center gap-4 print:bg-black print:text-white print:[-webkit-print-color-adjust:exact]">
+          <div className="bg-black text-white p-4 border border-black flex flex-col md:flex-row justify-between items-center gap-4 print:flex-row print:p-2.5 print:gap-2 print:break-inside-avoid print:bg-black print:text-white print:[-webkit-print-color-adjust:exact]">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 block mb-0.5">
                 Resumen Final de Liquidación (Nómina / Transferencia)
@@ -681,7 +681,7 @@ export default function EarningsModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-12 text-center">
+          <div className="grid grid-cols-2 gap-12 text-center print:mt-3 print:gap-8 print:break-inside-avoid">
             <div>
               <div className="border-b border-black mb-1 h-10"></div>
               <p className="font-bold">Firma del Empleador</p>
