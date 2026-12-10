@@ -26,30 +26,41 @@ body {
 }
 
 @media print {
-  body > *:not(#__next):not([data-print-root]) {
+  body > div:not(:has(#payroll-document)):not(:has(#contract-document)) {
     display: none !important;
   }
 
-  body *:not(#payroll-document):not(#payroll-document *):not(#contract-document):not(#contract-document *) {
-    visibility: hidden !important;
-  }
-
-  #payroll-document,
-  #payroll-document * {
-    visibility: visible !important;
-  }
-
-  #payroll-document {
+  body,
+  body > div,
+  body > div > div,
+  [class*="fixed"],
+  [class*="overflow"] {
     position: static !important;
-    width: 100% !important;
-    max-width: 100% !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
+  }
+
+  button,
+  textarea,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  #payroll-document {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 4px 8px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
     font-size: 8.5px !important;
     line-height: 1.15 !important;
-    break-before: avoid !important;
-    page-break-before: avoid !important;
   }
 
   #payroll-document table th,
@@ -58,13 +69,9 @@ body {
     font-size: 8px !important;
   }
 
-  #contract-document,
-  #contract-document * {
-    visibility: visible !important;
-  }
-
   #contract-document {
-    position: static !important;
+    display: block !important;
+    visibility: visible !important;
     width: 100% !important;
     height: auto !important;
     max-height: none !important;
@@ -75,25 +82,11 @@ body {
     font-size: 11px !important;
   }
 
-  button,
-  .print\:hidden {
-    display: none !important;
-  }
-
   html,
   body {
     height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
     overflow: visible !important;
     background: #ffffff !important;
-  }
-
-  section,
-  h4 {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 
   @page {
