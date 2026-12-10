@@ -26,36 +26,63 @@ body {
 }
 
 @media print {
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
+  body > *:not(#__next) {
+    display: none !important;
+  }
+
+  body > div :not(#payroll-document):not(#payroll-document *) {
+    display: none !important;
+  }
+
+  body > div:has(#payroll-document),
+  body > div:has(#payroll-document) > div:has(#payroll-document),
+  body > div:has(#payroll-document) > div > div:has(#payroll-document) {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: visible !important;
-    height: auto !important;
+    background: #ffffff !important;
   }
 
   #payroll-document {
     display: block !important;
-    visibility: visible !important;
     position: static !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
     margin: 0 !important;
-    padding: 4px 8px !important;
-    font-size: 8.5px !important;
+    padding: 0 !important;
+    font-size: 8px !important;
     line-height: 1.15 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 
+  #payroll-document table th,
+  #payroll-document table td {
+    padding: 2px 3px !important;
+    font-size: 7.5px !important;
+  }
+
+  button,
+  textarea,
   .print\:hidden {
     display: none !important;
   }
 
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
   @page {
-    margin: 0.5cm;
+    margin: 0.4cm;
     size: A4 portrait;
   }
 }
