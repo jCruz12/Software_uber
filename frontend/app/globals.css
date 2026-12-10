@@ -26,7 +26,18 @@ body {
 }
 
 @media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
   #payroll-document {
+    display: block !important;
+    visibility: visible !important;
     position: static !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -34,43 +45,13 @@ body {
     max-height: none !important;
     overflow: visible !important;
     margin: 0 !important;
-    padding: 2px 6px !important;
+    padding: 4px 8px !important;
     font-size: 8.5px !important;
     line-height: 1.15 !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 
-  #payroll-document table th,
-  #payroll-document table td {
-    padding: 2px 4px !important;
-    font-size: 8px !important;
-  }
-
-  #contract-document {
-    position: static !important;
-    width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    padding: 1.5cm !important;
-    font-size: 11px !important;
-  }
-
-  button,
-  textarea,
   .print\:hidden {
     display: none !important;
-  }
-
-  html,
-  body {
-    height: auto !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
   }
 
   @page {

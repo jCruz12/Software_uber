@@ -529,7 +529,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-black flex flex-col font-sans print:hidden">
+    <div className="min-h-screen bg-[#F6F6F6] text-black flex flex-col font-sans print:bg-white">
 
       <Navbar
         selectedEmployer={selectedEmployer}
