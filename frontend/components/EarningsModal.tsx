@@ -291,7 +291,7 @@ export default function EarningsModal({
             </div>
 
             {payrollLimit > 0 && (
-              <div className="mt-2 p-2 bg-amber-50 border-l-4 border-amber-500 text-[11px] font-mono text-amber-950">
+              <div className="mt-2 p-2 bg-amber-50 border-l-4 border-amber-500 text-[11px] font-mono text-amber-950 print:hidden">
                 Límite en nómina/transferencia configurado en <strong>€{payrollLimit.toFixed(2)}</strong>. El excedente pasa automáticamente a <strong>En mano / Metálico</strong>.
               </div>
             )}
@@ -621,7 +621,7 @@ export default function EarningsModal({
                 </div>
               </div>
 
-              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1">
+              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1 print:bg-gray-900 print:text-white print:[-webkit-print-color-adjust:exact]">
                 <div className="flex justify-between">
                   <span className="text-gray-400">Base + Propina:</span>
                   <span>€{basePlusTip.toFixed(2)}</span>
@@ -656,7 +656,7 @@ export default function EarningsModal({
             </div>
           </div>
 
-          <div className="bg-black text-white p-4 border border-black flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="bg-black text-white p-4 border border-black flex flex-col md:flex-row justify-between items-center gap-4 print:bg-black print:text-white print:[-webkit-print-color-adjust:exact]">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 block mb-0.5">
                 Resumen Final de Liquidación (Nómina / Transferencia)
