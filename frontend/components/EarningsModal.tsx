@@ -149,7 +149,7 @@ export default function EarningsModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 print:relative print:inset-auto print:block print:bg-white print:p-0 print:m-0">
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 print:static print:block print:bg-white print:p-0 print:m-0">
       <div className="bg-white text-black w-full max-w-5xl p-4 sm:p-8 border border-gray-400 shadow-2xl relative max-h-[95vh] overflow-y-auto print:max-h-none print:h-auto print:overflow-visible print:shadow-none print:border-0 print:p-0 print:m-0 print:w-full print:max-w-none">
 
         <button
@@ -161,7 +161,7 @@ export default function EarningsModal({
 
         <div id="payroll-document" className="space-y-4 bg-white text-black print:space-y-1.5 print:text-[9px] print:leading-tight">
 
-          <div className="border-b border-gray-300 pb-3 mb-4">
+          <div className="border-b border-gray-300 pb-3 mb-4 print:pb-1 print:mb-1.5">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 print:hidden">
               <div className="flex items-center gap-2">
                 <span className="bg-black text-white px-2.5 py-1 font-extrabold text-sm tracking-tight">Uber Staff</span>
@@ -181,23 +181,23 @@ export default function EarningsModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 bg-gray-50 p-3 border border-gray-200 print:grid-cols-2 print:gap-3 print:mt-1 print:p-2 print:bg-white print:border print:border-gray-300">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 bg-gray-50 p-3 border border-gray-200 print:grid-cols-2 print:gap-3 print:mt-0 print:p-1.5 print:bg-white print:border print:border-gray-300">
               <div>
-                <h2 className="text-xl font-extrabold tracking-tight text-black">{emp.lastName}, {emp.firstName}</h2>
-                <p className="text-[11px] text-gray-600 font-mono mt-0.5">
+                <h2 className="text-xl font-extrabold tracking-tight text-black print:text-sm">{emp.lastName}, {emp.firstName}</h2>
+                <p className="text-[11px] text-gray-600 font-mono mt-0.5 print:text-[8.5px]">
                   <strong>ID:</strong> {emp.id} | <strong>Dirección:</strong> {emp.address || '-'}, {emp.zipCode || ''} {emp.city || ''}
                 </p>
-                <p className="text-[11px] text-gray-600 font-mono">
+                <p className="text-[11px] text-gray-600 font-mono print:text-[8.5px]">
                   <strong>Id. fiscal (extraído):</strong> {emp.stNummer || 'Pendiente de extracción'} | <strong>Seg. social (extraído):</strong> {emp.svNummer || 'Pendiente de extracción'}
                 </p>
               </div>
 
-              <div className="flex flex-col justify-end text-left md:text-right border-t md:border-t-0 border-gray-200 pt-1 md:pt-0">
-                <p className="text-[11px] font-semibold text-gray-800">
+              <div className="flex flex-col justify-end text-left md:text-right border-t md:border-t-0 border-gray-200 pt-1 md:pt-0 print:border-0 print:pt-0">
+                <p className="text-[11px] font-semibold text-gray-800 print:text-[8.5px]">
                   Empleador: <span className="font-extrabold text-black">{selectedEmployer?.name}</span>
                 </p>
-                <p className="text-[10px] text-gray-500">{selectedEmployer?.address}</p>
-                <p className="text-[11px] font-mono text-emerald-800 font-bold mt-0.5">
+                <p className="text-[10px] text-gray-500 print:text-[8px]">{selectedEmployer?.address}</p>
+                <p className="text-[11px] font-mono text-emerald-800 font-bold mt-0.5 print:text-[8.5px]">
                   Seguro médico (extraído): {emp.krankenkasse || '-'}
                 </p>
               </div>
@@ -232,26 +232,26 @@ export default function EarningsModal({
             </div>
           </div>
 
-          <div className="mb-4 bg-white border border-gray-300 p-3 print:border-gray-200">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
+          <div className="mb-4 bg-white border border-gray-300 p-3 print:mb-1.5 print:p-1.5 print:border-gray-300">
+            <div className="flex items-center justify-between mb-2 print:mb-1">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2 print:text-[9px]">
                 <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
                 Parámetros del Contrato y Límites de Nómina
               </h3>
-              <span className="text-[10px] text-gray-500 font-mono">Guardado en DB</span>
+              <span className="text-[10px] text-gray-500 font-mono print:text-[8px]">Guardado en DB</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs print:grid-cols-5 print:gap-1.5 print:text-[8.5px]">
               <div>
                 <span className="block text-gray-600 font-bold mb-0.5">Tipo Contrato (Fijo)</span>
-                <div className="w-full bg-gray-100 p-1.5 border border-gray-300 font-bold text-black flex items-center">
+                <div className="w-full bg-gray-100 p-1.5 border border-gray-300 font-bold text-black flex items-center print:p-1">
                   {(eData.contractType || emp.contractType) === 'Teilzeit' ? 'Teilzeit (1/2 Tiempo)' : 'Minijob'}
                 </div>
               </div>
 
               <div>
                 <span className="block text-gray-600 font-bold mb-0.5">% Parte Conductor (Fijo)</span>
-                <div className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black flex items-center justify-between">
+                <div className="w-full bg-gray-100 p-1.5 border border-gray-300 font-mono font-bold text-black flex items-center justify-between print:p-1">
                   <span>{eData.commissionRate ?? 40}</span>
                   <span className="text-gray-500">%</span>
                 </div>
@@ -263,7 +263,7 @@ export default function EarningsModal({
                   type="number"
                   value={eData.contractHours ?? ''}
                   onChange={(e) => updateEmployeeEarningsConfig(emp.id, { contractHours: Number(e.target.value) })}
-                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
+                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black print:p-1"
                 />
               </div>
 
@@ -274,7 +274,7 @@ export default function EarningsModal({
                   step="0.01"
                   value={eData.hourlyRate ?? ''}
                   onChange={(e) => updateEmployeeEarningsConfig(emp.id, { hourlyRate: Number(e.target.value) })}
-                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
+                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black print:p-1"
                 />
               </div>
 
@@ -285,7 +285,7 @@ export default function EarningsModal({
                   step="0.01"
                   value={payrollLimit}
                   onChange={(e) => updateEmployeeEarningsConfig(emp.id, { minijobLimit: Number(e.target.value) })}
-                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
+                  className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black print:p-1"
                 />
               </div>
             </div>
@@ -297,20 +297,20 @@ export default function EarningsModal({
             )}
           </div>
 
-          <div className="mb-4 bg-white border border-gray-300 p-3 print:mb-2 print:p-2 print:border-gray-300">
-            <div className="flex justify-between items-center mb-2">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
+          <div className="mb-4 bg-white border border-gray-300 p-3 print:mb-1.5 print:p-1.5 print:border-gray-300">
+            <div className="flex justify-between items-center mb-2 print:mb-1">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2 print:text-[9px]">
                 <Calendar className="w-3.5 h-3.5 text-black" />
                 Detalle de Semanas de Trabajo (Kalenderwoche - KW)
               </h3>
-              <span className="text-[11px] font-mono font-semibold text-emerald-800">
+              <span className="text-[11px] font-mono font-semibold text-emerald-800 print:text-[8px]">
                 Semanas registradas: {summary.calculatedWeeks.length}
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-center text-[11px] font-mono border-collapse border border-gray-300 print:text-[8.5px]">
-                <thead className="bg-black text-white uppercase text-[10px] tracking-wider">
+            <div className="overflow-x-auto print:overflow-visible">
+              <table className="w-full text-center text-[11px] font-mono border-collapse border border-gray-300 print:text-[8px]">
+                <thead className="bg-black text-white uppercase text-[10px] tracking-wider print:text-[7.5px]">
                   <tr>
                     <th className="p-1.5 border border-gray-800">KW</th>
                     <th className="p-1.5 border border-gray-800">Fechas</th>
@@ -355,7 +355,7 @@ export default function EarningsModal({
 
                 <tfoot className="bg-gray-100 font-extrabold text-black">
                   <tr>
-                    <td colSpan={2} className="p-1.5 border border-gray-300 text-right uppercase text-[10px]">Totales Mes:</td>
+                    <td colSpan={2} className="p-1.5 border border-gray-300 text-right uppercase text-[10px] print:text-[7.5px]">Totales Mes:</td>
                     <td className="p-1.5 border border-gray-300">€{summary.totalFahrtpreis.toFixed(2)}</td>
                     <td className="p-1.5 border border-gray-300 text-emerald-800">€{summary.totalAktion.toFixed(2)}</td>
                     <td className="p-1.5 border border-gray-300 text-emerald-800">€{summary.totalServiceFee.toFixed(2)}</td>
@@ -459,7 +459,7 @@ export default function EarningsModal({
             </form>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 print:block print:mb-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 print:block print:mb-1.5">
             <div className="bg-white border border-gray-300 p-3 print:hidden">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center justify-between mb-2">
                 <span className="flex items-center gap-2">
@@ -530,10 +530,6 @@ export default function EarningsModal({
                     Guardar Multa Interna en BD
                   </button>
                 </form>
-              </div>
-
-              <div className="hidden print:block text-xs font-mono text-gray-700 bg-gray-50 p-2 border border-gray-200">
-                Ajuste de cálculo aplicado automáticamente según registro interno del sistema.
               </div>
             </div>
 
@@ -621,7 +617,7 @@ export default function EarningsModal({
                 </div>
               </div>
 
-              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1 print:mt-0 print:p-2 print:text-[10px] print:break-inside-avoid print:bg-gray-900 print:text-white print:[-webkit-print-color-adjust:exact]">
+              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1 print:mt-0 print:p-1.5 print:text-[8.5px] print:break-inside-avoid print:bg-gray-900 print:text-white print:[-webkit-print-color-adjust:exact]">
                 <div className="flex justify-between">
                   <span className="text-gray-400">Base + Propina:</span>
                   <span>€{basePlusTip.toFixed(2)}</span>
@@ -640,7 +636,7 @@ export default function EarningsModal({
                   <span>Adelantos / Cálculo Interno:</span>
                   <span>-€{(advancesValue + Number(summary.totalFines || 0)).toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between font-extrabold text-xs border-t border-gray-700 pt-1 text-emerald-400">
+                <div className="flex justify-between font-extrabold text-xs border-t border-gray-700 pt-1 text-emerald-400 print:text-[9px]">
                   <span>LÍQUIDO CALCULADO:</span>
                   <span>€{totalNetToSettle.toFixed(2)}</span>
                 </div>
@@ -656,41 +652,41 @@ export default function EarningsModal({
             </div>
           </div>
 
-          <div className="bg-black text-white p-4 border border-black flex flex-col md:flex-row justify-between items-center gap-4 print:flex-row print:p-2 print:gap-2 print:break-inside-avoid">
+          <div className="bg-black text-white p-4 border border-black flex flex-col md:flex-row justify-between items-center gap-4 print:flex-row print:p-2 print:gap-2 print:break-inside-avoid print:bg-black print:text-white print:[-webkit-print-color-adjust:exact]">
             <div>
-              <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 block mb-0.5">
+              <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 block mb-0.5 print:text-[7.5px]">
                 Resumen Final de Liquidación (Nómina / Transferencia)
               </span>
-              <div className="text-2xl font-extrabold font-mono tracking-tight text-white">
+              <div className="text-2xl font-extrabold font-mono tracking-tight text-white print:text-base">
                 €{cappedPayrollTransfer.toFixed(2)}
               </div>
-              <p className="text-[11px] text-gray-300 font-mono">
+              <p className="text-[11px] text-gray-300 font-mono print:text-[8px]">
                 Incluye base/bruto + propina{nightBonusEnabled ? ' + nocturno' : ''} − vacaciones ({vacationCode}) − adelantos, respetando límite.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3 text-xs font-mono border-t md:border-t-0 md:border-l border-gray-800 pt-3 md:pt-0 md:pl-4">
-              <div className="bg-gray-900 px-3 py-1.5 border border-gray-800">
-                <span className="text-gray-400 block text-[9px]">PAGADO EN MANO / METÁLICO</span>
-                <strong className="text-white text-sm">€{finalCashInHand.toFixed(2)}</strong>
+            <div className="flex flex-wrap gap-3 text-xs font-mono border-t md:border-t-0 md:border-l border-gray-800 pt-3 md:pt-0 md:pl-4 print:border-t-0 print:border-l print:pt-0 print:pl-3 print:gap-2 print:text-[8.5px]">
+              <div className="bg-gray-900 px-3 py-1.5 border border-gray-800 print:px-2 print:py-1">
+                <span className="text-gray-400 block text-[9px] print:text-[7px]">PAGADO EN MANO / METÁLICO</span>
+                <strong className="text-white text-sm print:text-xs">€{finalCashInHand.toFixed(2)}</strong>
               </div>
-              <div className="bg-gray-900 px-3 py-1.5 border border-gray-800">
-                <span className="text-gray-400 block text-[9px]">ADELANTOS DESCONTADOS</span>
-                <strong className="text-amber-300 text-sm">€{advancesValue.toFixed(2)}</strong>
+              <div className="bg-gray-900 px-3 py-1.5 border border-gray-800 print:px-2 print:py-1">
+                <span className="text-gray-400 block text-[9px] print:text-[7px]">ADELANTOS DESCONTADOS</span>
+                <strong className="text-amber-300 text-sm print:text-xs">€{advancesValue.toFixed(2)}</strong>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-12 text-center print:mt-2 print:gap-6 print:break-inside-avoid">
             <div>
-              <div className="border-b border-black mb-1 h-10 print:h-6"></div>
+              <div className="border-b border-black mb-1 h-10 print:h-5"></div>
               <p className="font-bold">Firma del Empleador</p>
-              <p className="text-[10px] text-gray-500">{selectedEmployer?.name}</p>
+              <p className="text-[10px] text-gray-500 print:text-[8px]">{selectedEmployer?.name}</p>
             </div>
             <div>
-              <div className="border-b border-black mb-1 h-10 print:h-6"></div>
+              <div className="border-b border-black mb-1 h-10 print:h-5"></div>
               <p className="font-bold">Firma del Conductor / Empleado</p>
-              <p className="text-[10px] text-gray-500">{emp.lastName}, {emp.firstName}</p>
+              <p className="text-[10px] text-gray-500 print:text-[8px]">{emp.lastName}, {emp.firstName}</p>
             </div>
           </div>
         </div>

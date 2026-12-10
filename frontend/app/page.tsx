@@ -11,11 +11,7 @@ import EmployeeFormModal from '@/components/EmployeeFormModal';
 import { Users, Calculator, Plus, ChevronRight } from 'lucide-react';
 import ContractGeneratorModal from '@/components/ContractGeneratorModal';
 
-const EMPLOYERS = [
-  { id: '1', name: 'Luis Jorge Gama Maldonado', address: 'Jahnstr. 20, 68535 – Edingen Neckarhausen' },
-  { id: '2', name: 'YottaHWattH RNK', address: 'Jahnstr. 20, 68535 – Edingen Neckarhausen' },
-  { id: '3', name: 'YottaHWattH HD2', address: 'Wangerowstraße 14, 69115 Heidelberg' },
-];
+const EMPLOYERS = [  { id: '1', name: 'Luis Jorge Gama Maldonado', address: 'Jahnstr. 20, 68535 – Edingen Neckarhausen' },  { id: '2', name: 'YottaHWattH RNK', address: 'Jahnstr. 20, 68535 – Edingen Neckarhausen' },  { id: '3', name: 'YottaHWattH HD2', address: 'Wangerowstraße 14, 69115 Heidelberg' },];
 
 const API_URL = 'https://software-uber.onrender.com';
 
@@ -229,7 +225,6 @@ export default function App() {
       const serviceFee = Number(w.serviceFee) || 0;
       const tip = Number(w.tip) || 0;
 
-      // Comisión Serv. es positivo y se SUMA igual que en el Excel (=SUM(D:F))
       const tripNetTotal = fahrtpreis + aktion + serviceFee;
       const driverShare = tripNetTotal * (commissionRate / 100);
       const weekTotal = driverShare + tip;
@@ -254,12 +249,10 @@ export default function App() {
     const includedNightBonus = data.includeNightBonusInPayroll ? nightBonusAmount : 0;
     const advancesAmount = Number(data.advancesAmount) || 0;
 
-    // Líquido calculado del conductor (descontando vacaciones, multas internas y adelantos)
     const payrollBaseAndTip = totalDriverCommission + totalTips;
     const totalDeductions = vacationAmount + totalFines + advancesAmount;
     const totalNetEarnings = Math.max(0, payrollBaseAndTip + includedNightBonus - totalDeductions);
 
-    // Reparto sobre el líquido calculado: hasta el tope va a nómina, el excedente exacto va a en mano
     const payrollLimit = Number(data.minijobLimit) || 0;
     const bankTransferAmount = payrollLimit > 0
       ? Math.min(totalNetEarnings, payrollLimit)
@@ -536,7 +529,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-black flex flex-col font-sans print:bg-white print:text-black">
+    <div className="min-h-screen bg-[#F6F6F6] text-black flex flex-col font-sans print:hidden">
 
       <Navbar
         selectedEmployer={selectedEmployer}
@@ -545,9 +538,9 @@ export default function App() {
         handleLogout={handleLogout}
       />
 
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 print:p-0 print:max-w-none">
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 print:hidden">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
             <div className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-1">Base de Datos Conectada - Sistema de Nóminas</div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-black">

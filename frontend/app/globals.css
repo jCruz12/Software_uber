@@ -26,22 +26,36 @@ body {
 }
 
 @media print {
-  body > div:not(:has(#payroll-document)):not(:has(#contract-document)) {
-    display: none !important;
+  #payroll-document {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 2px 6px !important;
+    font-size: 8.5px !important;
+    line-height: 1.15 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
-  body,
-  body > div,
-  body > div > div,
-  [class*="fixed"],
-  [class*="overflow"] {
+  #payroll-document table th,
+  #payroll-document table td {
+    padding: 2px 4px !important;
+    font-size: 8px !important;
+  }
+
+  #contract-document {
     position: static !important;
-    overflow: visible !important;
-    max-height: none !important;
+    width: 100% !important;
     height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
+    padding: 1.5cm !important;
+    font-size: 11px !important;
   }
 
   button,
@@ -50,42 +64,12 @@ body {
     display: none !important;
   }
 
-  #payroll-document {
-    display: block !important;
-    visibility: visible !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 4px 8px !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    font-size: 8.5px !important;
-    line-height: 1.15 !important;
-  }
-
-  #payroll-document table th,
-  #payroll-document table td {
-    padding: 2.5px 4px !important;
-    font-size: 8px !important;
-  }
-
-  #contract-document {
-    display: block !important;
-    visibility: visible !important;
-    width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    padding: 1.5cm !important;
-    background: #ffffff !important;
-    font-size: 11px !important;
-  }
-
   html,
   body {
     height: auto !important;
     overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
   }
 
