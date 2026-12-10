@@ -26,36 +26,41 @@ body {
 }
 
 @media print {
-  body * {
+  body > *:not(#__next):not([data-print-root]) {
+    display: none !important;
+  }
+
+  body *:not(#payroll-document):not(#payroll-document *):not(#contract-document):not(#contract-document *) {
     visibility: hidden !important;
   }
 
   #payroll-document,
-  #payroll-document *,
-  #contract-document,
-  #contract-document * {
+  #payroll-document * {
     visibility: visible !important;
   }
 
   #payroll-document {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
+    position: static !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 8px 12px !important;
+    padding: 0 !important;
     background: #ffffff !important;
-    font-size: 9px !important;
-    line-height: 1.2 !important;
-    z-index: 99999 !important;
+    font-size: 8.5px !important;
+    line-height: 1.15 !important;
+    break-before: avoid !important;
+    page-break-before: avoid !important;
   }
 
   #payroll-document table th,
   #payroll-document table td {
-    padding: 3px 4px !important;
-    font-size: 8.5px !important;
+    padding: 2.5px 4px !important;
+    font-size: 8px !important;
+  }
+
+  #contract-document,
+  #contract-document * {
+    visibility: visible !important;
   }
 
   #contract-document {
@@ -78,6 +83,7 @@ body {
   html,
   body {
     height: auto !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
@@ -91,7 +97,7 @@ body {
   }
 
   @page {
-    margin: 0.6cm;
+    margin: 0.5cm;
     size: A4 portrait;
   }
 }
