@@ -149,8 +149,8 @@ export default function EarningsModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 print:fixed print:inset-0 print:bg-white print:p-0 print:m-0 print:z-[9999]">
-      <div className="bg-white text-black w-full max-w-5xl p-4 sm:p-8 border border-gray-400 shadow-2xl relative max-h-[95vh] overflow-y-auto print:max-h-none print:shadow-none print:border-0 print:p-6 print:w-full print:max-w-none print:overflow-visible">
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 print:static print:block print:bg-white print:p-0 print:m-0">
+      <div className="bg-white text-black w-full max-w-5xl p-4 sm:p-8 border border-gray-400 shadow-2xl relative max-h-[95vh] overflow-y-auto print:max-h-none print:overflow-visible print:shadow-none print:border-0 print:p-2 print:w-full print:max-w-none">
 
         <button
           onClick={() => setEarningsModalEmp(null)}
@@ -459,8 +459,8 @@ export default function EarningsModal({
             </form>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div className="bg-white border border-gray-300 p-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 print:block print:mb-2">
+            <div className="bg-white border border-gray-300 p-3 print:hidden">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center justify-between mb-2">
                 <span className="flex items-center gap-2">
                   <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
@@ -537,8 +537,8 @@ export default function EarningsModal({
               </div>
             </div>
 
-            <div className="bg-white border border-gray-300 p-3 flex flex-col justify-between">
-              <div className="space-y-2.5 text-xs">
+            <div className="bg-white border border-gray-300 p-3 flex flex-col justify-between print:border-0 print:p-0">
+              <div className="space-y-2.5 text-xs print:hidden">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
                   <Receipt className="w-3.5 h-3.5 text-emerald-600" />
                   Vacaciones, Suplemento Nocturno y Adelantos
@@ -621,7 +621,7 @@ export default function EarningsModal({
                 </div>
               </div>
 
-              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1 print:bg-gray-900 print:text-white print:[-webkit-print-color-adjust:exact]">
+              <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1 print:mt-0 print:bg-gray-900 print:text-white print:[-webkit-print-color-adjust:exact]">
                 <div className="flex justify-between">
                   <span className="text-gray-400">Base + Propina:</span>
                   <span>€{basePlusTip.toFixed(2)}</span>
