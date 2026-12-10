@@ -251,26 +251,35 @@ export default function App() {
     const totalFines = (data.fines || []).reduce((acc: number, f: any) => acc + (Number(f.amount) || 0), 0);
     const monthlyContractBasePay = (Number(data.contractHours) || 0) * 4.33 * (Number(data.hourlyRate) || 0);
 
+    const baseAmount = totalDriverCommission;
     const vacationAmount = Number(data.vacationAmount ?? data.vacationProvision) || 0;
     const nightBonusAmount = Number(data.nightBonusAmount) || 0;
     const includedNightBonus = data.includeNightBonusInPayroll ? nightBonusAmount : 0;
     const healthInsuranceAmount = Number(data.healthInsuranceAmount) || 0;
     const advancesAmount = Number(data.advancesAmount) || 0;
+    const internalDeductions = advancesAmount + totalFines;
 
-    const payrollBaseAndTip = totalDriverCommission + totalTips;
-    const totalDeductions = vacationAmount + totalFines + healthInsuranceAmount + advancesAmount;
-    const totalNetEarnings = Math.max(0, payrollBaseAndTip + includedNightBonus - totalDeductions);
+    // 1. Líquido Calculado = Base - Vacaciones - Adelantos/Cálculo Interno (+ Nocturno si aplica)
+    const liquidoCalculado = Math.max(0, baseAmount + includedNightBonus - vacationAmount - internalDeductions);
 
+    // 2. Se suma la Propina después del Líquido Calculado
+    const liquidoConPropina = liquidoCalculado + totalTips;
+
+    // 3. Tope Nómina
     const payrollLimit = Number(data.minijobLimit) || 0;
-    const grossForPayroll = Math.max(0, payrollBaseAndTip + includedNightBonus - vacationAmount - totalFines);
     const bankTransferAmount = payrollLimit > 0
-      ? Math.min(grossForPayroll, payrollLimit)
-      : grossForPayroll;
+      ? Math.min(liquidoConPropina, payrollLimit)
+      : liquidoConPropina;
 
-    const cashPaid = Math.max(0, totalNetEarnings - bankTransferAmount - totalTips);
+    // 4. Pagado en Mano / Metálico = (Líquido Calculado + Propina) - Tope Nómina - Propina
+    const cashPaid = Math.max(0, liquidoConPropina - bankTransferAmount - totalTips);
 
-    const netAfterInsuranceAndAdvances = Math.max(0, bankTransferAmount - healthInsuranceAmount - advancesAmount);
-    const transferWithTip = netAfterInsuranceAndAdvances + totalTips;
+    // 5. Valor Final a Transferir = (Tope Nómina - Seguro Médico) + Propina
+    const netAfterHealthInsurance = Math.max(0, bankTransferAmount - healthInsuranceAmount);
+    const finalTransferAmount = netAfterHealthInsurance + totalTips;
+
+    const totalDeductions = vacationAmount + internalDeductions + healthInsuranceAmount;
+    const totalNetEarnings = finalTransferAmount;
 
     return {
       calculatedWeeks,
@@ -283,16 +292,19 @@ export default function App() {
       totalGrossDriverEarnings,
       totalFines,
       monthlyContractBasePay,
+      baseAmount,
       vacationAmount,
       nightBonusAmount,
       includedNightBonus,
       healthInsuranceAmount,
       advancesAmount,
-      payrollBaseAndTip,
+      internalDeductions,
+      liquidoCalculado,
+      liquidoConPropina,
+      netAfterHealthInsurance,
+      finalTransferAmount,
       totalDeductions,
       totalNetEarnings,
-      netAfterInsuranceAndAdvances,
-      transferWithTip,
       cashPaid,
       bankTransferAmount
     };

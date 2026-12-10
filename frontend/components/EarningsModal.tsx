@@ -37,11 +37,16 @@ export default function EarningsModal({
     bankTransferAmount: 0,
     cashPaid: 0,
     monthlyContractBasePay: 0,
+    baseAmount: 0,
     healthInsuranceAmount: 0,
     advancesAmount: 0,
+    internalDeductions: 0,
     vacationAmount: 0,
     nightBonusAmount: 0,
-    payrollBaseAndTip: 0
+    liquidoCalculado: 0,
+    liquidoConPropina: 0,
+    netAfterHealthInsurance: 0,
+    finalTransferAmount: 0
   };
 
   const payrollLimit = Number(eData.minijobLimit ?? (emp.contractType === 'Minijob' ? 603 : 0));
@@ -49,20 +54,31 @@ export default function EarningsModal({
   const nightBonusValue = Number(eData.nightBonusAmount || 0);
   const healthInsuranceValue = Number(eData.healthInsuranceAmount ?? summary.healthInsuranceAmount ?? 0);
   const advancesValue = Number(eData.advancesAmount ?? summary.advancesAmount ?? 0);
+  const totalFinesValue = Number(summary.totalFines || 0);
+  const internalDeductionsValue = Number(summary.internalDeductions ?? (advancesValue + totalFinesValue));
   const vacationCode = eData.vacationCode || 'URL-01';
   const vacationAmount = Number(eData.vacationAmount ?? eData.vacationProvision ?? summary.vacationAmount ?? 0);
-  const basePlusTip = Number(summary.payrollBaseAndTip ?? (summary.totalDriverCommission + summary.totalTips));
+  const tipsValue = Number(summary.totalTips || 0);
+  const baseValue = Number(summary.baseAmount ?? summary.totalDriverCommission ?? 0);
   const includedNightBonus = nightBonusEnabled ? nightBonusValue : 0;
 
-  const totalNetToSettle = Number(
-    summary.totalNetEarnings ??
-    Math.max(0, basePlusTip + includedNightBonus - vacationAmount - healthInsuranceValue - advancesValue - Number(summary.totalFines || 0))
+  const liquidoCalculado = Number(
+    summary.liquidoCalculado ??
+    Math.max(0, baseValue + includedNightBonus - vacationAmount - internalDeductionsValue)
   );
-  const cappedPayrollTransfer = payrollLimit > 0
-    ? Math.min(totalNetToSettle, payrollLimit)
-    : totalNetToSettle;
+  const liquidoConPropina = Number(summary.liquidoConPropina ?? (liquidoCalculado + tipsValue));
+  const cappedPayrollTransfer = Number(
+    summary.bankTransferAmount ??
+    (payrollLimit > 0 ? Math.min(liquidoConPropina, payrollLimit) : liquidoConPropina)
+  );
   const finalCashInHand = Number(
-    summary.cashPaid ?? Math.max(0, totalNetToSettle - cappedPayrollTransfer - Number(summary.totalTips || 0))
+    summary.cashPaid ?? Math.max(0, liquidoConPropina - cappedPayrollTransfer - tipsValue)
+  );
+  const netAfterHealthInsurance = Number(
+    summary.netAfterHealthInsurance ?? Math.max(0, cappedPayrollTransfer - healthInsuranceValue)
+  );
+  const finalTransferToDriver = Number(
+    summary.finalTransferAmount ?? (netAfterHealthInsurance + tipsValue)
   );
 
   const [payrollExtractText, setPayrollExtractText] = useState('');
@@ -623,8 +639,8 @@ export default function EarningsModal({
 
               <div className="mt-3 p-2.5 bg-gray-900 text-white font-mono text-xs space-y-1 print:mt-0 print:p-1.5 print:text-[8.5px] print:break-inside-avoid print:bg-gray-900 print:text-white print:[-webkit-print-color-adjust:exact]">
                 <div className="flex justify-between">
-                  <span className="text-gray-400">Base + Propina:</span>
-                  <span>€{basePlusTip.toFixed(2)}</span>
+                  <span className="text-gray-400">Base:</span>
+                  <span>€{baseValue.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-red-400">
                   <span>Vacaciones ({vacationCode}):</span>
@@ -637,24 +653,40 @@ export default function EarningsModal({
                   </div>
                 )}
                 <div className="flex justify-between text-red-400">
-                  <span>Seguro Médico:</span>
-                  <span>-€{healthInsuranceValue.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-red-400">
                   <span>Adelantos / Cálculo Interno:</span>
-                  <span>-€{(advancesValue + Number(summary.totalFines || 0)).toFixed(2)}</span>
+                  <span>-€{internalDeductionsValue.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between font-extrabold text-xs border-t border-gray-700 pt-1 text-emerald-400 print:text-[9px]">
                   <span>LÍQUIDO CALCULADO:</span>
-                  <span>€{totalNetToSettle.toFixed(2)}</span>
+                  <span>€{liquidoCalculado.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-white">
+                <div className="flex justify-between text-emerald-300">
+                  <span>Propina:</span>
+                  <span>+€{tipsValue.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-white border-t border-gray-800 pt-1">
                   <span>A Nómina (Tope):</span>
                   <span>€{cappedPayrollTransfer.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-amber-300">
                   <span>Pagado en Mano / Metálico:</span>
                   <span>€{finalCashInHand.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-red-400 border-t border-gray-800 pt-1">
+                  <span>Seguro Médico:</span>
+                  <span>-€{healthInsuranceValue.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-gray-300">
+                  <span>Neto tras Seguro Médico:</span>
+                  <span>€{netAfterHealthInsurance.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-emerald-300">
+                  <span>+ Propina:</span>
+                  <span>+€{tipsValue.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between font-extrabold text-xs border-t border-gray-700 pt-1 text-emerald-400 print:text-[9px]">
+                  <span>FINAL A TRANSFERIR:</span>
+                  <span>€{finalTransferToDriver.toFixed(2)}</span>
                 </div>
               </div>
             </div>
@@ -666,10 +698,10 @@ export default function EarningsModal({
                 Resumen Final de Liquidación (Nómina / Transferencia)
               </span>
               <div className="text-2xl font-extrabold font-mono tracking-tight text-white print:text-base">
-                €{cappedPayrollTransfer.toFixed(2)}
+                €{finalTransferToDriver.toFixed(2)}
               </div>
               <p className="text-[11px] text-gray-300 font-mono print:text-[8px]">
-                Incluye base/bruto + propina{nightBonusEnabled ? ' + nocturno' : ''} − vacaciones ({vacationCode}) − seguro médico − adelantos, respetando límite.
+                Tope (€{cappedPayrollTransfer.toFixed(2)}) − seguro médico (€{healthInsuranceValue.toFixed(2)}) + propina (€{tipsValue.toFixed(2)}).
               </p>
             </div>
 
