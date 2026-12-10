@@ -221,7 +221,6 @@ export default function App() {
 
   const computeEarningsSummary = (empId: string) => {
     const data = getEmployeeEarningsData(empId);
-    const emp = employees.find(e => e.id === empId);
     const commissionRate = Number(data.commissionRate ?? 40);
 
     const calculatedWeeks = (data.weeks || []).map((w: any) => {
@@ -254,20 +253,20 @@ export default function App() {
     const includedNightBonus = data.includeNightBonusInPayroll ? nightBonusAmount : 0;
     const advancesAmount = Number(data.advancesAmount) || 0;
 
+    // Primero bruto/comisión + propina, se resta provisión de vacaciones (código aparte), se suma nocturno si aplica, y se restan adelantos
     const payrollBaseAndTip = totalDriverCommission + totalTips;
     const rawPayrollTotal = Math.max(0, payrollBaseAndTip - vacationAmount + includedNightBonus - advancesAmount);
 
-    const effectiveContractType = data.contractType || emp?.contractType || 'Minijob';
-    const isMinijob = effectiveContractType === 'Minijob';
-    const minijobLimit = Number(data.minijobLimit ?? (isMinijob ? 603 : 0));
-
-    const bankTransferAmount = isMinijob && minijobLimit > 0
-      ? Math.min(rawPayrollTotal, minijobLimit)
+    // Si hay un tope configurado (> 0), aplica tanto para Minijob como para Teilzeit
+    const payrollLimit = Number(data.minijobLimit) || 0;
+    const bankTransferAmount = payrollLimit > 0
+      ? Math.min(rawPayrollTotal, payrollLimit)
       : rawPayrollTotal;
 
     const overflowCash = Math.max(0, rawPayrollTotal - bankTransferAmount);
     const cashPaid = (Number(data.cashPaidInHand) || 0) + overflowCash;
 
+    // Cálculo interno total incluyendo provisión de vacaciones, multas internas y adelantos
     const totalDeductions = vacationAmount + totalFines + advancesAmount;
     const totalNetEarnings = Math.max(0, totalGrossDriverEarnings + includedNightBonus - totalDeductions);
 

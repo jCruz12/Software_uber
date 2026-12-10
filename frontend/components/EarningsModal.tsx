@@ -43,8 +43,7 @@ export default function EarningsModal({
     payrollBaseAndTip: 0
   };
 
-  const isMinijob = (eData.contractType || emp.contractType) === 'Minijob';
-  const minijobLimit = Number(eData.minijobLimit ?? (emp.contractType === 'Minijob' ? 603 : 0));
+  const payrollLimit = Number(eData.minijobLimit ?? (emp.contractType === 'Minijob' ? 603 : 0));
   const nightBonusEnabled = Boolean(eData.includeNightBonusInPayroll);
   const nightBonusValue = Number(eData.nightBonusAmount || 0);
   const advancesValue = Number(eData.advancesAmount ?? summary.advancesAmount ?? 0);
@@ -53,8 +52,8 @@ export default function EarningsModal({
   const basePlusTip = Number(summary.payrollBaseAndTip ?? (summary.totalDriverCommission + summary.totalTips));
   const includedNightBonus = nightBonusEnabled ? nightBonusValue : 0;
   const rawPayrollTotal = Math.max(0, basePlusTip - vacationAmount + includedNightBonus - advancesValue);
-  const cappedPayrollTransfer = isMinijob && minijobLimit > 0
-    ? Math.min(rawPayrollTotal, minijobLimit)
+  const cappedPayrollTransfer = payrollLimit > 0
+    ? Math.min(rawPayrollTotal, payrollLimit)
     : rawPayrollTotal;
   const overflowCash = Math.max(0, rawPayrollTotal - cappedPayrollTransfer);
   const finalCashInHand = Number((summary.cashPaid || 0) + overflowCash);
@@ -281,16 +280,16 @@ export default function EarningsModal({
                 <input
                   type="number"
                   step="0.01"
-                  value={minijobLimit}
+                  value={payrollLimit}
                   onChange={(e) => updateEmployeeEarningsConfig(emp.id, { minijobLimit: Number(e.target.value) })}
                   className="w-full bg-gray-50 p-1.5 border border-gray-300 font-mono font-bold focus:outline-none focus:border-black"
                 />
               </div>
             </div>
 
-            {isMinijob && minijobLimit > 0 && (
+            {payrollLimit > 0 && (
               <div className="mt-2 p-2 bg-amber-50 border-l-4 border-amber-500 text-[11px] font-mono text-amber-950">
-                Límite en nómina/transferencia configurado en <strong>€{minijobLimit.toFixed(2)}</strong>. El excedente pasa automáticamente a <strong>En mano / Metálico</strong>.
+                Límite en nómina/transferencia configurado en <strong>€{payrollLimit.toFixed(2)}</strong>. El excedente pasa automáticamente a <strong>En mano / Metálico</strong>.
               </div>
             )}
           </div>
